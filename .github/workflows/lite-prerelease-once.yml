@@ -1,0 +1,52 @@
+name: Publish Agentero Lite v0.20.3 prerelease
+on:
+  push:
+    branches: [publish/lite-v0.20.3-deb]
+    paths: [.github/workflows/lite-prerelease-once.yml]
+permissions: {}
+concurrency:
+  group: agentero-lite-v0.20.3-prerelease
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'Yoxial/Agentero'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 12
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download the verified build and check its integrity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh run download 48697002178 --repo Yoxial/Agentero --name Agentero-Lite-dev-linux-amd64 --dir dist
+          cd dist
+          printf '%s  ./%s\n' '39f945717fa3a096b73832d924314c1601666df797eefd83ca65c5e67945f640' 'Agentero_0.20.3_amd64.deb' | cmp - SHA256SUMS
+          printf '%s  %s\n' '39f945717fa3a096b73832d924314c1601666df797eefd83ca65c5e67945f640' 'Agentero_0.20.3_amd64.deb' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+          test "$(dpkg-deb -f Agentero_0.20.3_amd64.deb Package)" = agentero
+          test "$(dpkg-deb -f Agentero_0.20.3_amd64.deb Version)" = 0.20.3
+          test "$(dpkg-deb -f Agentero_0.20.3_amd64.deb Architecture)" = amd64
+      - name: Publish the Linux prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > release-notes.md <<'EOF'
+          Agentero Lite 首个 Linux 预发行版（amd64 / x86-64），基于 Agentero 0.20.3。
+
+          - 保留 PDF 阅读、批注与笔记、AI 伴读、Zotero 导入及文献导出。
+          - 保留论文广场；移除 CCF 截稿日历、Papers with Code 和知乎集成，精简实验、数据集与专用写作入口。
+          - 下载 `Agentero_0.20.3_amd64.deb` 后，运行 `sudo apt install ./Agentero_0.20.3_amd64.deb`。`SHA256SUMS` 可用于验证文件。
+          - Lite 与上游共用 `agentero` 包名，不能并排安装。此预发行版仅提供 Linux amd64。
+          EOF
+          gh release create v0.20.3-lite dist/Agentero_0.20.3_amd64.deb dist/SHA256SUMS \
+            --repo Yoxial/Agentero --target 63c01ed77759f8c19629799ac0c618c24669c97a \
+            --title 'Agentero Lite v0.20.3 (Linux amd64)' --notes-file release-notes.md \
+            --prerelease --latest=false
+          gh release view v0.20.3-lite --repo Yoxial/Agentero --json isDraft,isPrerelease,tagName,assets,url \
+            --jq 'select(.isDraft == false and .isPrerelease == true and (.assets | length) == 2) | .url' | grep '^https://github.com/Yoxial/Agentero/releases/'
