@@ -23,13 +23,11 @@ import {
 	type SkillTreeLabel,
 } from "@/lib/vault/agent-tree";
 import type { PaperRowActions } from "./hooks/use-paper-row-actions";
-import type { TexCompileActions } from "./hooks/use-tex-compile";
 import { pathKey } from "./tree-helpers";
 import { TreeRenameInput } from "./tree-inputs";
 import {
 	EmptyAddPaperRow,
 	EmptyCreateRow,
-	EmptyProjectRow,
 	NodeTreeRow,
 	PaperTreeRow,
 	PlazaRow,
@@ -47,7 +45,6 @@ type RowContext = {
 	paperMetaByRelPath?: ReadonlyMap<string, PaperMetadata>;
 	paperTreeLabelMode: PaperTreeLabelMode;
 	paperActions: PaperRowActions;
-	texCompile?: TexCompileActions;
 	vaultPath?: string | null;
 	skillLabels?: ReadonlyMap<string, SkillTreeLabel>;
 	renameDraft?: TreeRenameDraft | null;
@@ -182,18 +179,8 @@ function renderRow(
 		if (hintKind === "paper") {
 			return <EmptyAddPaperRow parentPath={row.parentPath} depth={depth} />;
 		}
-		if (hintKind === "project") {
-			return props.vaultPath ? (
-				<EmptyProjectRow
-					vaultPath={props.vaultPath}
-					parentPath={row.parentPath}
-					depth={depth}
-				/>
-			) : null;
-		}
 		return (
 			<EmptyCreateRow
-				kind={hintKind}
 				depth={depth}
 				onStart={() => props.onStartCreate?.(hintKind, row.parentPath)}
 			/>
@@ -231,7 +218,6 @@ function renderRow(
 				props.loadingDirs.has(row.node.path)
 			}
 			expanded={props.expanded.has(row.node.path)}
-			texCompile={props.texCompile}
 			vaultPath={props.vaultPath}
 			skillLabels={props.skillLabels}
 		/>

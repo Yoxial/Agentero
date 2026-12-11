@@ -211,7 +211,7 @@ export function PlazaArxivRecView({ className }: { className?: string }) {
 		[handleError, runProbe],
 	);
 
-	// First mount: probe → load stored. The vault-open prewarm keeps it current.
+	// Read cached results on open; Refresh computes new recommendations on demand.
 	useEffect(() => {
 		if (loadedRef.current) return;
 		loadedRef.current = true;

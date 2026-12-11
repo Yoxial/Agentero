@@ -304,8 +304,6 @@ async function boot() {
 	void checkForStartupUpdate();
 	// Install the same-version CLI, or re-align it after a GUI-only update.
 	void syncCliAtStartup();
-	// Layout model download is a Host background task; App mounts
-	// `useLayoutModelPrefetch` to surface it in the tasks panel.
 }
 
 /** A single main window owns the background update notification. */

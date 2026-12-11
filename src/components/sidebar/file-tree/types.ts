@@ -42,7 +42,7 @@ export type FlatRow =
 			depth: number;
 			parentPath: string;
 			/** Inline draft kinds, or a popover/wand action for project/paper. */
-			createKind: TreeCreateKind | "project" | "paper";
+			createKind: "file" | "paper";
 	  }
 	| {
 			key: string;

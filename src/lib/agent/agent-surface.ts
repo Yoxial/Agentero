@@ -1,8 +1,8 @@
 /**
  * Plaza panels the Agent window hosts as tabs of its own.
  *
- * The conversation rail already lists the always-on research surfaces (广场 →
- * CCF 截稿); opening one here hands out a tab beside the conversations instead
+ * The conversation rail already lists the always-on research surfaces (Plaza →
+ * Daily Papers); opening one here hands out a tab beside the conversations instead
  * of dropping back to the workspace, so the running conversation stays on
  * screen. Panel ids are the virtual path, which cannot collide with slot ids.
  */
@@ -15,11 +15,11 @@ export const AGENT_SURFACE_COMPONENT = "agent-surface";
 /**
  * True for virtual paths the Agent workspace renders as a surface tab. The
  * pinned rail only needs panels that draw natively (no embedded browser), and
- * CCF 截稿 is the one pinned surface today.
+ * Daily Papers is the one pinned surface today.
  */
 export function isAgentSurfacePath(path: string | null | undefined): boolean {
 	if (!path) return false;
-	return plazaSourceForPath(path)?.panel === "ccfDeadlines";
+	return plazaSourceForPath(path)?.panel === "huggingface";
 }
 
 /** Tab title for an Agent surface path, following the Plaza source label. */

@@ -30,8 +30,6 @@ import {
 } from "@/components/ui/resizable";
 import { resolveActivePdfHandle } from "@/components/viewer";
 import { WorkspaceHost } from "@/components/workspace/workspace-host";
-import { WritingDialogs } from "@/components/writing/writing-dialogs";
-import { useAgentCatalogPrefetch } from "@/hooks/use-agent-catalog-prefetch";
 import { useAppBootstrap } from "@/hooks/use-app-bootstrap";
 import { useAppShortcuts } from "@/hooks/use-app-shortcuts";
 import { useUiStore, useVaultStore } from "@/hooks/use-app-stores";
@@ -39,7 +37,6 @@ import { useConfigReminders } from "@/hooks/use-config-reminders";
 import { useConnectorSync } from "@/hooks/use-connector-sync";
 import { useExternalFileDrop } from "@/hooks/use-external-file-drop";
 import { useFeatureTour } from "@/hooks/use-feature-tour";
-import { useLayoutModelPrefetch } from "@/hooks/use-layout-model-prefetch";
 import { useMcpSync } from "@/hooks/use-mcp-sync";
 import { useNativeMenuEvents } from "@/hooks/use-native-menu-events";
 import { useAnyModalOverlayOpen } from "@/hooks/use-overlay-registration";
@@ -66,12 +63,10 @@ import {
 } from "@/lib/agent/composer-seed";
 import { runChatShortcut } from "@/lib/agent/selection-chat-shortcut";
 import { runSelectionQuickChat } from "@/lib/agent/selection-quick-chat";
-import { commands } from "@/lib/core/bindings";
 import { closeTopOverlay } from "@/lib/core/overlay-stack";
 import { isMacOS, isTauri } from "@/lib/core/tauri";
 import { cn } from "@/lib/core/utils";
 import { doctorSetDirtyPaths } from "@/lib/doctor/api";
-import { startLabListeners } from "@/lib/experiments/lab-store";
 import { RAIL_RECORD_MIN_PX } from "@/lib/layout";
 import {
 	isCommittedRefreshPath,
@@ -265,9 +260,6 @@ export default function App() {
 	useAppBootstrap();
 	useConnectorSync();
 	useMcpSync();
-	useLayoutModelPrefetch();
-	// Soft-probe catalog ACP agents at open (sidebar panel is lazy-mounted).
-	useAgentCatalogPrefetch();
 	// Cancel WebView navigation and route unclaimed external PDF drops globally.
 	useExternalFileDrop();
 	// First-vault highlight tour (driver.js) + Settings replay listener.
@@ -306,13 +298,6 @@ export default function App() {
 	useEffect(() => {
 		if (agentWindowOpen) setAgentWindowMounted(true);
 	}, [agentWindowOpen]);
-
-	// Start pure-SSH Lab polling and agent wakeup listeners for the active local vault.
-	useEffect(() => {
-		if (!isTauri() || !vaultPath || isRemoteVaultHandle(vaultPath)) return;
-		void commands.labStartPolling(vaultPath);
-		return startLabListeners(vaultPath);
-	}, [vaultPath]);
 
 	// The Settings window is a separate WebView. Mirror unsaved Markdown paths
 	// into Host state so Doctor can reject a batch before touching any file.
@@ -659,7 +644,6 @@ export default function App() {
 												)}
 											>
 												<WorkspaceHost />
-												<WritingDialogs />
 											</div>
 											{agentWindowMounted ? (
 												<div

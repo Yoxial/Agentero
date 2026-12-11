@@ -50,20 +50,6 @@ function isArxivRow(request: PlazaImportRequest): boolean {
 	}
 }
 
-/** paper id from a `paperswithcode.co/paper/<id>` row (arXiv id or catalog id). */
-function pwcPaperId(request: PlazaImportRequest): string | null {
-	try {
-		const url = new URL(request.url);
-		if (url.hostname !== "paperswithcode.co") return null;
-		const match = /^\/paper\/([^/?#]+)/.exec(url.pathname);
-		if (!match) return null;
-		const id = decodeURIComponent(match[1]).trim();
-		return id || null;
-	} catch {
-		return null;
-	}
-}
-
 /** arXiv rows: reuse 魔棒 so `arxiv_id` and the LaTeX source come along. */
 function importViaLookup(
 	request: PlazaImportRequest,
@@ -116,29 +102,6 @@ async function importViaPage(
 	return true;
 }
 
-/** Papers with Code rows resolve their catalog page on the Host side. */
-async function importViaPwc(
-	paperId: string,
-	request: PlazaImportRequest,
-	vaultPath: string,
-	parentDir: string,
-): Promise<boolean> {
-	await enqueueTaskSettled({
-		kind: "import",
-		vaultPath,
-		path: parentDir,
-		lane: "normal",
-		params: {
-			mode: "plaza",
-			source: "pwc",
-			id: paperId,
-			title: request.title,
-			parentDir,
-		},
-	});
-	return true;
-}
-
 type PlazaJobParams = {
 	id?: string;
 	title?: string | null;
@@ -161,31 +124,20 @@ export async function runPlazaImportJob(
 	if (!id) throw new Error("plaza import job is missing its source id");
 	const label = params.title?.trim() || id;
 	const parentDir = params.parentDir?.trim() || currentLookupParentDir();
-	const result =
-		params.source === "pwc"
-			? await callApiResult(
-					() =>
-						commands.paperPwcImport({
-							vaultPath,
-							parentDir,
-							paperId: id,
-							// The job id doubles as the Host progress + cancel task id.
-							taskId: ctx.jobId,
-						}),
-					{ fallback: i18n.t("app:plazaImport.failed") },
-				)
-			: await callApiResult(
-					() =>
-						commands.paperCoolpapersImport({
-							vaultPath,
-							parentDir,
-							branch: params.branch || "venue",
-							id,
-							// The job id doubles as the Host progress + cancel task id.
-							taskId: ctx.jobId,
-						}),
-					{ fallback: i18n.t("app:plazaImport.failed") },
-				);
+	// Do not replay a retired provider’s persisted job against a different site.
+	if (params.source) throw new Error(i18n.t("sidebar:plaza.retiredSource"));
+	const result = await callApiResult(
+		() =>
+			commands.paperCoolpapersImport({
+				vaultPath,
+				parentDir,
+				branch: params.branch || "venue",
+				id,
+				// The job id doubles as the Host progress + cancel task id.
+				taskId: ctx.jobId,
+			}),
+		{ fallback: i18n.t("app:plazaImport.failed") },
+	);
 
 	await refreshTree(vaultPath);
 	await refreshLibrary();
@@ -236,8 +188,6 @@ export async function importPlazaPaper(
 
 	const target = parentDir?.trim() || currentLookupParentDir();
 	try {
-		const pwcId = pwcPaperId(request);
-		if (pwcId) return await importViaPwc(pwcId, request, vaultPath, target);
 		return isArxivRow(request)
 			? await importViaLookup(request, target)
 			: await importViaPage(request, vaultPath, target);

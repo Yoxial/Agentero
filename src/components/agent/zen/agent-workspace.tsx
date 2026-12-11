@@ -4,7 +4,7 @@
  * Zen slots stay mounted behind their tabs (Dockview keeps inactive panels
  * alive), so background turns keep streaming. The left history rail creates
  * and focuses slots; this host mirrors them into Dockview panels. Pinned
- * surfaces (广场 → CCF 截稿) are panels too: the rail opens them here so the
+ * surfaces (Plaza → Daily Papers) are panels too: the rail opens them here so the
  * conversation stays on screen instead of handing the user back to the
  * workspace.
  */

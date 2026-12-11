@@ -23,7 +23,6 @@ import {
 	NotebookPen,
 	Plus,
 	Search,
-	SquareTerminal,
 } from "lucide-react";
 import {
 	lazy,
@@ -64,7 +63,6 @@ import { contextPathIcon } from "@/lib/agent/context-path-icon";
 import { isDismissedAcpSession } from "@/lib/agent/history-title-cache";
 import { sessionHistoryItem, sessionReference } from "@/lib/agent/session-ref";
 import { errorText } from "@/lib/core/error";
-import { scheduleIdle } from "@/lib/core/idle";
 import type { ApiError } from "@/lib/core/ipc";
 import { notifyError } from "@/lib/core/notify";
 import { openExternalUrl } from "@/lib/core/open-external";
@@ -123,10 +121,6 @@ import {
 } from "@/lib/workspace/sidebar-files";
 import { createViewId } from "@/lib/workspace/tabs/model";
 
-// The panel stays out of the first paint. Once the vault is open and the main
-// thread is idle, mount it hidden so ACP warm runs as a background task
-// without the user opening the rail.
-const AGENT_PANEL_PREFETCH_DELAY_MS = 1500;
 const TAB_GROUP_COLORS = ["grey", ...TAG_COLOR_IDS] as const;
 
 const AgentPanel = lazy(() =>
@@ -153,17 +147,13 @@ const SidebarFilesPanel = lazy(() =>
 	})),
 );
 
-const SidebarTerminalPanel = lazy(() =>
-	import("./sidebar-terminal-panel").then((module) => ({
-		default: module.SidebarTerminal,
-	})),
-);
-
-function SidebarTerminal(props: IDockviewPanelProps<SidebarPanelParams>) {
+// Old dock layouts can still contain a terminal panel. Don't start a shell.
+function SidebarTerminal() {
+	const { t } = useTranslation("app");
 	return (
-		<Suspense fallback={<Skeleton className="m-4 h-16" />}>
-			<SidebarTerminalPanel {...props} />
-		</Suspense>
+		<p className="p-4 text-sm text-muted-foreground" role="status">
+			{t("lite.retiredWorkspace")}
+		</p>
 	);
 }
 
@@ -189,12 +179,6 @@ function SidebarFiles(props: IDockviewPanelProps<SidebarPanelParams>) {
 			<SidebarFilesPanel {...props} />
 		</Suspense>
 	);
-}
-
-function mountAgentPanelWhenLoaded(): void {
-	void import("@/components/agent/agent-panel").then(() => {
-		setAgentPanelMounted(true);
-	});
 }
 
 /** Run after the rail's width change has been painted. */
@@ -334,20 +318,7 @@ function SidebarAgent({
 		scope.scopeId === null && Boolean(featurePoppedOut.agent);
 	const agentVisible = !agentInWindow && rightSidebarOpen && visible;
 
-	// Vault open and idle: load the panel in the background, rail still closed.
-	useEffect(() => {
-		if (!vaultPath || agentPanelMounted || agentInWindow) return;
-		let cancelIdle = () => {};
-		const timer = window.setTimeout(() => {
-			cancelIdle = scheduleIdle(mountAgentPanelWhenLoaded, 4000);
-		}, AGENT_PANEL_PREFETCH_DELAY_MS);
-		return () => {
-			window.clearTimeout(timer);
-			cancelIdle();
-		};
-	}, [vaultPath, agentPanelMounted, agentInWindow]);
-
-	// Opened before the idle mount finished: mount after this width paints.
+	// Only mount chat once requested, after the rail width has painted.
 	useEffect(() => {
 		if (!agentVisible || agentPanelMounted) return;
 		return afterRailPaint(() => setAgentPanelMounted(true));
@@ -837,25 +808,6 @@ function SidebarLauncher({
 							</span>
 							<span className="min-w-0 truncate">
 								{t("sidebarBrowser.title")}
-							</span>
-						</Button>
-						<Button
-							type="button"
-							variant="secondary"
-							className={cardClass}
-							disabled={busy}
-							onClick={() =>
-								void openOrActivateSidebarTarget(
-									{ kind: "terminal", cwd: getVaultPath() ?? null },
-									{ replace: api.id },
-								)
-							}
-						>
-							<span className={cardIconClass}>
-								<SquareTerminal className="size-4" aria-hidden />
-							</span>
-							<span className="min-w-0 truncate">
-								{t("sidebarTabs.terminal")}
 							</span>
 						</Button>
 					</div>

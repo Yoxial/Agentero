@@ -347,44 +347,6 @@ fn model_download_runner(
     })
 }
 
-/// App startup: enqueue the `ModelDownload` job when the model is missing.
-/// Concurrent triggers (startup, analyze path, frontend prefetch) dedupe into
-/// one active job through the JobCenter fingerprint.
-pub fn spawn_background_download(app: AppHandle) {
-    use crate::features::jobs::{emit_job_changed, JobLane, StartOutcome};
-    use tauri::Manager;
-    // Remote layout backends never touch the on-device model. The renderer
-    // still downloads it on demand if a run falls back to local.
-    let backend = app
-        .state::<crate::features::system::settings::AppSettingsStore>()
-        .layout_backend();
-    if backend != "local" {
-        log::info!(
-            target: TARGET,
-            "layout backend is {backend}, skip startup download"
-        );
-        return;
-    }
-    if model_ready(&layout_model_path()) {
-        log::info!(
-            target: TARGET,
-            "layout model already present, skip startup download"
-        );
-        return;
-    }
-    tauri::async_runtime::spawn(async move {
-        let center = app.state::<crate::features::jobs::JobCenter>().handle();
-        let snapshot = center.enqueue_model_download(JobLane::Normal, false).await;
-        log::info!(target: TARGET, "startup layout model download job={}", snapshot.id);
-        emit_job_changed(&app, snapshot.clone());
-        match center.try_start(&snapshot.id).await {
-            StartOutcome::Started(started) => center.run_started(&app, started).await,
-            StartOutcome::Skipped(skipped) => emit_job_changed(&app, skipped),
-            StartOutcome::Waiting => {}
-        }
-    });
-}
-
 fn http_response(status: StatusCode, content_type: &str, body: Vec<u8>) -> Response<Vec<u8>> {
     Response::builder()
         .status(status)

@@ -19,7 +19,6 @@ export function matchingImportedIds(
 	papers: ImportedPaper[],
 ): string[] {
 	const have = new Set<string>();
-	const folders = new Set<string>();
 	for (const paper of papers) {
 		const folder = paper.path?.split(/[/\\]/).pop();
 		for (const raw of [paper.arxiv_id, folder]) {
@@ -27,14 +26,10 @@ export function matchingImportedIds(
 			const bare = bareArxivId(raw);
 			if (bare) have.add(bare);
 		}
-		// Papers with Code rows without an arXiv version are stored as
-		// `pwc-<catalog id>`, which is not an arXiv id.
-		if (folder) folders.add(folder.toLowerCase());
 	}
 	return queried.filter((id) => {
 		const bare = bareArxivId(id);
-		if (bare != null && have.has(bare)) return true;
-		return folders.has(`pwc-${id}`.toLowerCase());
+		return bare !== null && have.has(bare);
 	});
 }
 

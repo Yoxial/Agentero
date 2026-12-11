@@ -1,9 +1,4 @@
-/**
- * App-startup soft probe for catalog ACP agents.
- *
- * Runs independently of the Agent sidebar (which is lazy-mounted). Host emits
- * `agent:registry-changed` after each probe so a later-mounted panel refreshes.
- */
+/** Soft-probe installed ACP agents on first opening the Agent panel. */
 import { probeCatalogAgent } from "@/lib/agent/api";
 import {
 	invalidateCatalogScan,

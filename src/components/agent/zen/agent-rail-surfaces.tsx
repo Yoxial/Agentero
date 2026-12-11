@@ -2,7 +2,7 @@
  * Pinned virtual surfaces below the new-conversation button.
  *
  * The Agent window replaces the reading rail, so the file tree's always-on
- * surfaces (广场 → CCF 截稿) would otherwise be out of reach while a
+ * surfaces (Plaza → Daily Papers) would otherwise be out of reach while a
  * conversation is open. These rows mirror those virtual nodes as shortcuts and
  * open them as tabs in the Agent workspace itself, so the conversation keeps
  * running and is still on screen next to the panel. Rows borrow the file
@@ -44,7 +44,8 @@ function openSurfaceTab(path: string): void {
 export function AgentRailSurfaces({ className }: { className?: string }) {
 	const { t } = useTranslation("agent");
 	const plazaEnabled = useSettings((s) => s.plazaEnabled);
-	const surfaces = agentRailSurfaces({ plazaEnabled });
+	const plazaHiddenSources = useSettings((s) => s.plazaHiddenSources);
+	const surfaces = agentRailSurfaces({ plazaEnabled, plazaHiddenSources });
 	if (!surfaces.length) return null;
 
 	return (

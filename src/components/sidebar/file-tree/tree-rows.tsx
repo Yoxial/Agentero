@@ -1,5 +1,4 @@
 import {
-	BookOpen,
 	Bot,
 	Database,
 	Download,
@@ -14,11 +13,9 @@ import {
 	Plus,
 	ScrollText,
 	Sparkles,
-	Table2,
 	Trash2,
 } from "lucide-react";
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from "react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PaperTitle } from "@/components/paper/paper-title";
 import { PLAZA_SOURCE_ICONS } from "@/components/plaza/source-icons";
@@ -37,16 +34,7 @@ import {
 	TREE_ROW_INDENT_STEP_PX,
 	TREE_ROW_INSET_PX,
 } from "@/components/sidebar/tree-row-styles";
-import {
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@/components/ui/popover";
 import { Skeleton } from "@/components/ui/skeleton";
-import { NewProjectButton } from "@/components/writing/new-project-button";
-import { NewProjectForm } from "@/components/writing/new-project-form";
-import { ProjectSettingsButton } from "@/components/writing/project-settings-button";
-import { useWritingProject } from "@/hooks/use-writing-project";
 import { contextPathIcon } from "@/lib/agent/context-path-icon";
 import { cn } from "@/lib/core/utils";
 import { isPapersRoot } from "@/lib/paper";
@@ -67,18 +55,12 @@ import {
 import { normalizePathKey } from "@/lib/vault/path";
 import { setTreeSelectedPath } from "@/lib/vault/store";
 import {
-	sameWritingDirectory,
-	writingLibraryRelative,
-} from "@/lib/writing/project-manifest";
-import type { TexCompileActions as TexCompileHookActions } from "./hooks/use-tex-compile";
-import {
 	DOWNLOAD_REASON_KEYS,
 	fileTreeDisplayName,
 	VAULT_ROOT_LABEL_KEY,
 	type VaultRootFace,
 	vaultRootFace,
 } from "./tree-helpers";
-import type { TreeCreateKind } from "./types";
 
 /** Content inset shared by every row: base padding plus one step per level. */
 export function treeRowIndentStyle(depth: number): CSSProperties {
@@ -228,7 +210,6 @@ type NodeTreeRowProps = {
 	isCut: boolean;
 	pendingLoad: boolean;
 	expanded: boolean;
-	texCompile?: TexCompileHookActions;
 	vaultPath?: string | null;
 	skillLabels?: ReadonlyMap<string, SkillTreeLabel>;
 };
@@ -243,12 +224,6 @@ export function NodeTreeRow({
 	skillLabels,
 }: NodeTreeRowProps) {
 	const { t } = useTranslation("sidebar");
-	const { readOnly } = useFileTree();
-	const lookup = useWritingProject(
-		vaultPath,
-		node.kind === "directory" ? node.path : null,
-		true,
-	);
 	if (
 		node.kind === "directory" &&
 		isVaultSkillDirectory(vaultPath, node.path)
@@ -274,12 +249,6 @@ export function NodeTreeRow({
 		const isAgentRoot = isVaultAgentRoot(vaultPath, node.path);
 		const rootFace =
 			isLibraryRoot || isAgentRoot ? null : vaultRootFace(vaultPath, node.path);
-		const rel = vaultPath ? writingLibraryRelative(vaultPath, node.path) : null;
-		const owningProject = lookup.status === "ready" ? lookup.project : null;
-		const project =
-			owningProject && sameWritingDirectory(owningProject.directory, node.path)
-				? owningProject
-				: null;
 		return (
 			<div
 				className={cn(
@@ -289,9 +258,6 @@ export function NodeTreeRow({
 				{...(isLibraryRoot ? { "data-library-row": "" } : {})}
 				{...(isAgentRoot ? { "data-vault-root": "agents" } : {})}
 				{...(rootFace ? { "data-vault-root": rootFace } : {})}
-				{...(project
-					? { "data-writing-project": project.manifest.projectId }
-					: {})}
 			>
 				<FileTreeFolderRow
 					path={node.path}
@@ -307,7 +273,7 @@ export function NodeTreeRow({
 												? "writing.write"
 												: VAULT_ROOT_LABEL_KEY[rootFace],
 										)
-									: (project?.manifest.name ?? node.name)
+									: node.name
 					}
 					icon={
 						isLibraryRoot ? (
@@ -316,17 +282,6 @@ export function NodeTreeRow({
 							<Bot className="size-4 text-muted-foreground" aria-hidden />
 						) : rootFace ? (
 							<VaultRootIcon face={rootFace} />
-						) : project ? (
-							<BookOpen className="size-4 text-muted-foreground" aria-hidden />
-						) : undefined
-					}
-					actions={
-						readOnly ? undefined : vaultPath && project ? (
-							<ProjectSettingsButton vault={vaultPath} project={project} />
-						) : vaultPath &&
-							(rootFace === "thesis" ||
-								(rel && lookup.status === "ready" && !owningProject)) ? (
-							<NewProjectButton vaultPath={vaultPath} parent={node.path} />
 						) : undefined
 					}
 				/>
@@ -447,64 +402,22 @@ function VaultRootIcon({ face }: { face: VaultRootFace }) {
 	return <Icon className="size-4 text-muted-foreground" aria-hidden />;
 }
 
-/**
- * In-place create action under an empty product folder (`data` / `notes`).
- * The folder itself explains how to fill it, instead of only offering text.
- */
+/** Keep note creation one click away in an empty notes folder. */
 export function EmptyCreateRow({
-	kind,
 	depth,
 	onStart,
 }: {
-	kind: TreeCreateKind;
 	depth: number;
 	onStart: () => void;
 }) {
 	const { t } = useTranslation("sidebar");
-	const Icon =
-		kind === "table" ? Table2 : kind === "experiment" ? FlaskConical : FileText;
 	return (
 		<EmptyRowButton
 			depth={depth}
 			onClick={onStart}
-			icon={<Icon className="size-4 shrink-0 opacity-80" aria-hidden />}
-			label={
-				kind === "table"
-					? t("newTableLabel")
-					: kind === "experiment"
-						? t("newExperimentLabel")
-						: t("newNoteLabel")
-			}
+			icon={<FileText className="size-4 shrink-0 opacity-80" aria-hidden />}
+			label={t("newNoteLabel")}
 		/>
-	);
-}
-
-/** Empty writing folder: create a project via the shared form popover. */
-export function EmptyProjectRow({
-	vaultPath,
-	parentPath,
-	depth,
-}: {
-	vaultPath: string;
-	parentPath: string;
-	depth: number;
-}) {
-	const { t } = useTranslation("sidebar");
-	const [open, setOpen] = useState(false);
-	return (
-		<Popover open={open} onOpenChange={setOpen}>
-			<PopoverTrigger asChild>
-				<EmptyRowButton depth={depth} label={t("writing.newProject")} />
-			</PopoverTrigger>
-			<PopoverContent align="start" className="w-72">
-				<NewProjectForm
-					vaultPath={vaultPath}
-					parent={parentPath}
-					startOpen
-					onCreated={() => setOpen(false)}
-				/>
-			</PopoverContent>
-		</Popover>
 	);
 }
 

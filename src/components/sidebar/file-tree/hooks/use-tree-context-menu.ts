@@ -381,20 +381,6 @@ export function useTreeContextMenu({
 						onStartCreate("file", createParent);
 					}
 				: undefined,
-		onNewTable:
-			onStartCreate && createParent
-				? () => {
-						setMenu(null);
-						onStartCreate("table", createParent);
-					}
-				: undefined,
-		onNewExperiment:
-			onStartCreate && createParent
-				? () => {
-						setMenu(null);
-						onStartCreate("experiment", createParent);
-					}
-				: undefined,
 		onNewFolder:
 			onStartCreate && createParent
 				? () => {

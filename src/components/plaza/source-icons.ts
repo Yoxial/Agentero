@@ -5,7 +5,7 @@
  * React/component imports.
  */
 
-import { CalendarClock, Landmark, Rss, Telescope } from "lucide-react";
+import { Rss, Telescope } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 import { SiHuggingface } from "react-icons/si";
 import { CoolPapersIcon } from "@/components/icons/cool-papers-icon";
@@ -19,8 +19,6 @@ export const PLAZA_SOURCE_ICONS: Record<
 	coolPapers: CoolPapersIcon,
 	modelScope: ModelScopeIcon,
 	huggingFace: SiHuggingface,
-	conference: Landmark,
 	rss: Rss,
 	telescope: Telescope,
-	calendarClock: CalendarClock,
 };

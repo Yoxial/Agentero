@@ -7,11 +7,9 @@ import {
 	ChevronsUpDown,
 	FileText,
 	FileUp,
-	FlaskConical,
 	FolderPlus,
 	Loader2,
 	Plus,
-	Table2,
 	Upload,
 	WandSparkles,
 } from "lucide-react";
@@ -133,25 +131,10 @@ export const VaultSidebarHeader = memo(function VaultSidebarHeader({
 		busy || isDemo || Boolean(importBusy) || Boolean(importPdfBusy);
 	const lookupDisabled = busy || isDemo;
 	const createDisabled = !vaultPath || busy || isDemo;
-	// The folder action sits after a divider; data areas lead with data tables.
 	const createItems = createKinds.map((kind) => ({
 		id: kind,
-		label:
-			kind === "table"
-				? t("newTableLabel")
-				: kind === "experiment"
-					? t("newExperimentLabel")
-					: kind === "folder"
-						? t("fileTree.newFolder")
-						: t("newNoteLabel"),
-		Icon:
-			kind === "table"
-				? Table2
-				: kind === "experiment"
-					? FlaskConical
-					: kind === "folder"
-						? FolderPlus
-						: FileText,
+		label: kind === "folder" ? t("fileTree.newFolder") : t("newNoteLabel"),
+		Icon: kind === "folder" ? FolderPlus : FileText,
 	}));
 	const folderCreate = createItems.find((item) => item.id === "folder");
 	const leadingCreateItems = createItems.filter((item) => item.id !== "folder");

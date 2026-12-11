@@ -3,7 +3,7 @@
  *
  * Ranks today's arXiv papers against the Vault library (embedding similarity
  * weighted toward recently added papers). The Host reuses its stored same-day
- * run unless `force` is set, so calling this on vault open is cheap.
+ * run unless an explicit refresh sets `force`.
  */
 
 import {

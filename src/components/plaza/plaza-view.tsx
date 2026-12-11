@@ -3,14 +3,35 @@
  * Each child row opens its source's tab. The Plaza root only expands or collapses.
  */
 
+import { lazy } from "react";
 import { useTranslation } from "react-i18next";
-import { PlazaArxivRecView } from "@/components/plaza/plaza-arxiv-rec-view";
-import { PlazaCcfDeadlinesView } from "@/components/plaza/plaza-ccf-deadlines-view";
-import { PlazaFeedsView } from "@/components/plaza/plaza-feeds-view";
-import { PlazaHuggingFaceView } from "@/components/plaza/plaza-huggingface-view";
-import { PlazaWebFrame } from "@/components/plaza/plaza-web-frame";
 import { EmptyState } from "@/components/ui/empty-state";
-import { plazaSourceForPath, plazaSourceLabel } from "@/lib/plaza";
+import {
+	PLAZA_VIRTUAL_PATH,
+	plazaSourceForPath,
+	plazaSourceLabel,
+} from "@/lib/plaza";
+
+const PlazaArxivRecView = lazy(() =>
+	import("@/components/plaza/plaza-arxiv-rec-view").then((m) => ({
+		default: m.PlazaArxivRecView,
+	})),
+);
+const PlazaFeedsView = lazy(() =>
+	import("@/components/plaza/plaza-feeds-view").then((m) => ({
+		default: m.PlazaFeedsView,
+	})),
+);
+const PlazaHuggingFaceView = lazy(() =>
+	import("@/components/plaza/plaza-huggingface-view").then((m) => ({
+		default: m.PlazaHuggingFaceView,
+	})),
+);
+const PlazaWebFrame = lazy(() =>
+	import("@/components/plaza/plaza-web-frame").then((m) => ({
+		default: m.PlazaWebFrame,
+	})),
+);
 
 export function PlazaView({
 	path,
@@ -32,10 +53,6 @@ export function PlazaView({
 
 	if (source?.panel === "huggingface") {
 		return <PlazaHuggingFaceView className={className} />;
-	}
-
-	if (source?.panel === "ccfDeadlines") {
-		return <PlazaCcfDeadlinesView className={className} />;
 	}
 
 	if (source?.url) {
@@ -64,5 +81,9 @@ export function PlazaView({
 	}
 
 	// The Plaza root has no page of its own — it is a tree folder only.
-	return null;
+	if (path === PLAZA_VIRTUAL_PATH) return null;
+	// Saved layouts can contain a removed source. Never reopen its remote URL.
+	return (
+		<EmptyState className={className}>{t("plaza.retiredSource")}</EmptyState>
+	);
 }

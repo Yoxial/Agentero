@@ -1,19 +1,13 @@
 /**
  * Shared catalog scan.
  *
- * The Agent panel used to run its own scan on mount, on top of the app-start
- * prefetch and one scan per `agent:registry-changed` burst — three full catalog
- * scans for a single app start. A scan probes PATH (and, on macOS, Spotlight)
- * for every template, so sharing one result matters.
- *
- * Concurrent callers join one request, and a short TTL lets the first panel
- * mount reuse the startup scan. Anything that installs, removes or re-probes an
- * agent invalidates the cache; the TTL only bounds how long a CLI installed in
- * another terminal stays invisible.
+ * The panel and its soft-probe share one in-flight scan and a short TTL.
+ * Installing, removing or re-probing an agent invalidates the cache; the TTL
+ * bounds how long a CLI installed in another terminal stays invisible.
  */
 import { type CatalogScanResponse, scanCatalog } from "@/lib/agent/api";
 
-/** Reuse window for the startup scan before probing PATH again. */
+/** Reuse window for recent scans before probing PATH again. */
 const TTL_MS = 30_000;
 
 let cached: { at: number; value: CatalogScanResponse } | null = null;

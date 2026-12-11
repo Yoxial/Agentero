@@ -110,7 +110,6 @@ import {
 	openPath,
 } from "@/lib/workspace/actions";
 import { dockHandle } from "@/lib/workspace/dock-registry";
-import { selectCampaign } from "@/lib/workspace/navigation";
 import { prepareLeave } from "@/lib/workspace/prepare-leave";
 import {
 	clearClosedTabs,
@@ -1125,38 +1124,6 @@ async function confirmEmbeddedTableDelete(
 	);
 }
 
-/** Create a campaign from the tree and open its workbench. */
-async function createExperimentCampaign(
-	vaultPath: string,
-	title: string,
-): Promise<void> {
-	const { useLabStore } = await import("@/lib/experiments/lab-store");
-	const created = await useLabStore.getState().createCampaign({
-		vault: vaultPath,
-		id: null,
-		title,
-		goal: null,
-		kind: "eln",
-		autonomy: "eln",
-		metricName: null,
-		metricDirection: null,
-		metricBaseline: null,
-		metricTarget: null,
-		defaultMachine: null,
-		allowedMachines: [],
-		repoPath: null,
-		baseBranch: null,
-		envCmd: null,
-		linkedPapers: [],
-		linkedNotes: [],
-		maxRuns: null,
-		maxDurationMins: null,
-		locale: i18n.language,
-	});
-	await refreshTree(vaultPath);
-	selectCampaign(created.id);
-}
-
 export function startCreate(
 	kind: TreeCreateKind,
 	parentPath: string,
@@ -1217,10 +1184,6 @@ export async function confirmCreate(name: string): Promise<void> {
 	setCreateDraft(null);
 	try {
 		setVaultBusy(true);
-		if (kind === "experiment") {
-			await createExperimentCampaign(vaultPath, trimmed);
-			return;
-		}
 		if (kind === "folder") {
 			// Paper folders write under `attachments/`; create that bucket first
 			// for remote vaults, where mkdir is not recursive.
@@ -1239,14 +1202,7 @@ export async function confirmCreate(name: string): Promise<void> {
 			notifyError(i18n.t("sidebar:fileTree.alreadyExists", { name: trimmed }));
 			return;
 		}
-		const { createResearchTable, isResearchTablePath, researchTableStem } =
-			await import("@/lib/research-table/model");
-		const table = isResearchTablePath(trimmed)
-			? createResearchTable(researchTableStem(trimmed))
-			: null;
-		if (table) table.fields[0].name = i18n.t("editor:researchTable.name");
-		const initialContent = table ? `${JSON.stringify(table, null, 2)}\n` : "";
-		await writeVaultFile(full, initialContent);
+		await writeVaultFile(full, "");
 		await refreshTree(vaultPath);
 		openPath(full);
 	} catch (e) {

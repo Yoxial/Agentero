@@ -20,10 +20,8 @@ export type PlazaSourceIcon =
 	| "coolPapers"
 	| "modelScope"
 	| "huggingFace"
-	| "conference"
 	| "rss"
-	| "telescope"
-	| "calendarClock";
+	| "telescope";
 
 export type PlazaSource = {
 	id: string;
@@ -38,7 +36,7 @@ export type PlazaSource = {
 	/** Minimum virtual viewport for a fixed desktop layout; other sites reflow normally. */
 	desktopWidth?: number;
 	/** Native plaza panel (not an iframe). */
-	panel?: "feeds" | "arxivRec" | "ccfDeadlines" | "huggingface";
+	panel?: "feeds" | "arxivRec" | "huggingface";
 	/**
 	 * Host proxy scheme origin used for embedding. A cross-origin frame cannot
 	 * retarget the site's `target="_blank"` links or report its navigations, so
@@ -91,14 +89,6 @@ export const PLAZA_SOURCES: readonly PlazaSource[] = [
 		icon: "huggingFace",
 	},
 	{
-		id: "papers-with-code",
-		path: sourcePath("papers-with-code"),
-		label: "Papers with Code",
-		url: "https://paperswithcode.co/conferences",
-		embedOrigin: () => schemeOrigin("agentero-pwc"),
-		icon: "conference",
-	},
-	{
 		id: "feeds",
 		path: sourcePath("feeds"),
 		label: "Feeds",
@@ -115,15 +105,6 @@ export const PLAZA_SOURCES: readonly PlazaSource[] = [
 		embedOrigin: null,
 		panel: "arxivRec",
 		icon: "telescope",
-	},
-	{
-		id: "ccf-deadlines",
-		path: sourcePath("ccf-deadlines"),
-		label: "CCF Deadlines",
-		url: "https://ccfddl.com/",
-		embedOrigin: null,
-		panel: "ccfDeadlines",
-		icon: "calendarClock",
 	},
 ];
 
@@ -159,14 +140,10 @@ export function plazaSourceLabel(source: PlazaSource): string {
 			return i18n.t("sidebar:plaza.modelscope");
 		case "huggingface":
 			return i18n.t("sidebar:plaza.huggingface");
-		case "papers-with-code":
-			return i18n.t("sidebar:plaza.pwc.label");
 		case "feeds":
 			return i18n.t("sidebar:plaza.feeds.label");
 		case "arxiv-rec":
 			return i18n.t("sidebar:plaza.arxivRec.label");
-		case "ccf-deadlines":
-			return i18n.t("sidebar:plaza.ccfDeadlines.label");
 		default:
 			return source.label;
 	}

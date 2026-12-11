@@ -33,6 +33,10 @@ If this project helps you, please **give it a star** on GitHub!
 
 ---
 
+## Agentero Lite
+
+This branch focuses on managing a paper library, reading and annotating PDFs, discussing selected passages with an agent, and importing from Zotero and exporting citations. Plaza remains available for discovering and saving papers. The deadlines calendar, Papers with Code, and the experiments and datasets workbench are not available in Lite. Existing library files are not deleted by the upgrade. The website and release download links below still point to the full upstream edition, not a Lite installer.
+
 ## Background & Motivation
 
 Zotero is an excellent piece of software for academic reference management. It is mature, stable, and has helped many researchers build their first literature archives.

@@ -1,4 +1,7 @@
 {
+	"lite": {
+		"retiredWorkspace": "Agentero Lite 未包含此工作区。原有文件未被修改，可在完整版中打开。"
+	},
 	"navigator": {
 		"hintTargets": "{{count}} 个可跳转位置"
 	},

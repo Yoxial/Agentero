@@ -2,12 +2,10 @@ import {
 	ArrowDownToLine,
 	Download,
 	FileText,
-	FlaskConical,
 	FolderPlus,
 	Loader2,
 	Radar,
 	RefreshCw,
-	Table2,
 	Trash2,
 } from "lucide-react";
 import { type RefObject, useEffect } from "react";
@@ -113,8 +111,6 @@ export type TreeContextMenuPortalProps = {
 	/** Add the right-clicked file/paper to the Agent chat as a context chip. */
 	onAddToChat?: () => void;
 	onNewFile?: () => void;
-	onNewTable?: () => void;
-	onNewExperiment?: () => void;
 	onNewFolder?: () => void;
 	onCopyPath?: () => void;
 	onCut?: () => void;
@@ -153,8 +149,6 @@ export function TreeContextMenuPortal({
 	onRereadPaper,
 	onAddToChat,
 	onNewFile,
-	onNewTable,
-	onNewExperiment,
 	onNewFolder,
 	onCopyPath,
 	onCut,
@@ -229,8 +223,6 @@ export function TreeContextMenuPortal({
 	// (folders land under the paper's attachments/).
 	const createHandlers: Record<TreeCreateKind, (() => void) | undefined> = {
 		file: onNewFile,
-		table: onNewTable,
-		experiment: onNewExperiment,
 		folder: onNewFolder,
 	};
 	const createItems =
@@ -238,22 +230,9 @@ export function TreeContextMenuPortal({
 			? createKindsFor(createContext ?? null).flatMap((kind) => {
 					const onClick = createHandlers[kind];
 					if (!onClick) return [];
-					const Icon =
-						kind === "table"
-							? Table2
-							: kind === "experiment"
-								? FlaskConical
-								: kind === "folder"
-									? FolderPlus
-									: FileText;
+					const Icon = kind === "folder" ? FolderPlus : FileText;
 					const label =
-						kind === "table"
-							? t("newTableLabel")
-							: kind === "experiment"
-								? t("newExperimentLabel")
-								: kind === "folder"
-									? t("fileTree.newFolder")
-									: t("newNoteLabel");
+						kind === "folder" ? t("fileTree.newFolder") : t("newNoteLabel");
 					return [{ id: kind, label, Icon, onClick }];
 				})
 			: [];

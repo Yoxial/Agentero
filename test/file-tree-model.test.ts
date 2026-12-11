@@ -13,6 +13,11 @@ import {
 import { LIBRARY_VIRTUAL_PATH, TRASH_VIRTUAL_PATH } from "@/lib/paper/api";
 import type { PaperLibraryRow } from "@/lib/paper/types";
 import type { FileNode } from "@/lib/vault";
+import {
+	createContextFor,
+	createKindsFor,
+	isLiteNavigationNode,
+} from "@/lib/vault/create-menu";
 import { normalizePathKey } from "@/lib/vault/path";
 
 function dir(path: string, name: string, children: FileNode[] = []): FileNode {
@@ -179,5 +184,51 @@ describe("vaultRootFace", () => {
 	it("returns null without a vault", () => {
 		expect(vaultRootFace(null, "/Users/me/Research/notes")).toBeNull();
 		expect(vaultRootFace(undefined, "notes")).toBeNull();
+	});
+});
+
+describe("Lite reading tree", () => {
+	it("excludes only top-level legacy tool areas and leaves metadata, PDFs and user folders intact", () => {
+		const roots = [
+			"papers",
+			"notes",
+			"data",
+			"thesis",
+			"experiments",
+			"my-data",
+			"papers/experiments",
+		].map((path) => dir(`/vault/${path}`, path));
+		expect(
+			roots
+				.filter((node) => isLiteNavigationNode("/vault", node))
+				.map((node) => node.name),
+		).toEqual(["papers", "notes", "my-data", "papers/experiments"]);
+		expect(roots).toHaveLength(7);
+		expect(
+			isLiteNavigationNode("C:\\Vault", {
+				kind: "directory",
+				path: "C:\\Vault\\experiments",
+			}),
+		).toBe(false);
+		expect(
+			isLiteNavigationNode("remote:one", dir("remote:one/thesis", "thesis")),
+		).toBe(false);
+	});
+	it("offers note and folder creation in papers and notes but not in retired tool areas", () => {
+		for (const path of ["papers/experiments", "notes", "loose"]) {
+			expect(
+				createKindsFor(createContextFor("/vault", `/vault/${path}`)),
+			).toEqual(["file", "folder"]);
+		}
+		for (const path of [
+			"experiments",
+			"experiments/one",
+			"thesis",
+			"data/legacy",
+		]) {
+			expect(
+				createKindsFor(createContextFor("/vault", `/vault/${path}`)),
+			).toEqual([]);
+		}
 	});
 });

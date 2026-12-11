@@ -1,4 +1,7 @@
 {
+	"lite": {
+		"retiredWorkspace": "This workspace is not available in Agentero Lite. Your original files have not been changed. Open them with the full edition."
+	},
 	"navigator": {
 		"hintTargets_one": "{{count}} jump target",
 		"hintTargets_other": "{{count}} jump targets"

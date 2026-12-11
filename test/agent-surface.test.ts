@@ -8,7 +8,7 @@ import {
 	openAgentSurfacePanel,
 } from "@/lib/agent/agent-surface";
 
-const CCF_PATH = "agentero:plaza/ccf-deadlines";
+const PAPERS_PATH = "agentero:plaza/huggingface";
 type AddPanelOptions = Parameters<AgentSurfaceDock["addPanel"]>[0];
 
 function fakeDock() {
@@ -27,12 +27,10 @@ function fakeDock() {
 }
 
 describe("agent surfaces", () => {
-	it("hosts the CCF deadlines panel as an Agent-window tab", () => {
-		expect(isAgentSurfacePath(CCF_PATH)).toBe(true);
+	it("hosts the Daily Papers panel as an Agent-window tab", () => {
+		expect(isAgentSurfacePath(PAPERS_PATH)).toBe(true);
 		// Title follows the Plaza source label in whichever locale is active.
-		expect(["CCF 截稿", "CCF Deadlines"]).toContain(
-			agentSurfaceTitle(CCF_PATH),
-		);
+		expect(agentSurfaceTitle(PAPERS_PATH)).toMatch(/Hugging Face/);
 	});
 
 	it("keeps embedded Plaza pages and session slots in their own docks", () => {
@@ -42,28 +40,29 @@ describe("agent surfaces", () => {
 		expect(isAgentSurfacePath("agentero:plaza")).toBe(false);
 		expect(isAgentSurfacePath("4f1c1a2e-slot-id")).toBe(false);
 		expect(isAgentSurfacePath(null)).toBe(false);
+		expect(isAgentSurfacePath("agentero:plaza/ccf-deadlines")).toBe(false);
 	});
 
 	it("adds the surface beside the active conversation, keyed by its path", () => {
 		const { dock, addPanel } = fakeDock();
 
-		expect(openAgentSurfacePanel(dock, CCF_PATH)).toBe(true);
+		expect(openAgentSurfacePanel(dock, PAPERS_PATH)).toBe(true);
 		expect(addPanel).toHaveBeenCalledWith({
-			id: CCF_PATH,
+			id: PAPERS_PATH,
 			component: AGENT_SURFACE_COMPONENT,
-			title: agentSurfaceTitle(CCF_PATH),
+			title: agentSurfaceTitle(PAPERS_PATH),
 			renderer: "onlyWhenVisible",
-			params: { path: CCF_PATH },
+			params: { path: PAPERS_PATH },
 		});
 	});
 
 	it("focuses the open tab instead of adding a second copy", () => {
 		const { dock, panels, addPanel } = fakeDock();
-		openAgentSurfacePanel(dock, CCF_PATH);
-		const setActive = panels.get(CCF_PATH)?.api.setActive;
+		openAgentSurfacePanel(dock, PAPERS_PATH);
+		const setActive = panels.get(PAPERS_PATH)?.api.setActive;
 		setActive?.mockClear();
 
-		expect(openAgentSurfacePanel(dock, CCF_PATH)).toBe(false);
+		expect(openAgentSurfacePanel(dock, PAPERS_PATH)).toBe(false);
 		expect(addPanel).toHaveBeenCalledOnce();
 		expect(setActive).toHaveBeenCalledOnce();
 	});

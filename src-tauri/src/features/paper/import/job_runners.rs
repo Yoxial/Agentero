@@ -255,9 +255,6 @@ fn recognize_metadata_runner(
         };
         cache.invalidate(&vault, &path);
         cache.invalidate(&vault, &final_path);
-        // A recognized PDF just gained an arXiv id (and maybe a venue): let the
-        // catalog fill follow-ups run against the final path.
-        crate::features::paper::discovery::pwc::spawn_enrich(&vault, &final_path);
 
         // Only report an unresolved result if it was applied; a removed paper
         // or a manual edit made during the probe must not trigger a warning.

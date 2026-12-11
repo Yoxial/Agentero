@@ -5,9 +5,8 @@
  * These rows are shortcuts, not files: each one opens the surface as a tab in
  * the Agent workspace dock, next to the conversations, so a running turn stays
  * on screen. The list is curated rather than derived from the whole tree — only
- * the always-on research surfaces belong next to the conversation rail. Today
- * that is the Plaza's CCF deadlines panel; the experiments board
- * (`agentero:experiments`) joins it once that surface lands.
+ * the always-on research surfaces belong next to the conversation rail. The
+ * reading edition offers one paper discovery shortcut.
  */
 
 import {
@@ -18,12 +17,13 @@ import {
 } from "@/lib/plaza";
 
 /** Plaza sources that also get a pinned shortcut row, in display order. */
-const PINNED_PLAZA_SOURCE_IDS = ["ccf-deadlines"] as const;
+const PINNED_PLAZA_SOURCE_IDS = ["huggingface"] as const;
 
 /** Settings the shortcut list reacts to; passed in so the rail stays reactive. */
 export type AgentRailSurfaceContext = {
 	/** Plaza is a Settings switch: its rows disappear together with the panels. */
 	plazaEnabled: boolean;
+	plazaHiddenSources: readonly string[];
 };
 
 export type AgentRailSurface = {
@@ -59,7 +59,8 @@ export function agentRailSurfaces(
 			icon: source.icon,
 			label: plazaSourceLabel(source),
 			path: source.path,
-			visible: ({ plazaEnabled }) => plazaEnabled,
+			visible: ({ plazaEnabled, plazaHiddenSources }) =>
+				plazaEnabled && !plazaHiddenSources.includes(source.id),
 		});
 	}
 	return out.filter((surface) => surface.visible(context));

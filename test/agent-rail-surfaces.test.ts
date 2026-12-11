@@ -2,18 +2,24 @@ import { describe, expect, it } from "vitest";
 
 import { agentRailSurfaces } from "@/lib/workspace/agent-rail-surfaces";
 
-const enabled = { plazaEnabled: true };
+const enabled = { plazaEnabled: true, plazaHiddenSources: [] };
 
 describe("agentRailSurfaces", () => {
-	it("pins the CCF deadlines panel in the conversation rail", () => {
+	it("pins the Daily Papers panel in the conversation rail", () => {
 		const surfaces = agentRailSurfaces(enabled);
 
-		expect(surfaces.map((surface) => surface.id)).toEqual(["ccf-deadlines"]);
-		expect(surfaces[0]?.icon).toBe("calendarClock");
-		expect(surfaces[0]?.path).toBe("agentero:plaza/ccf-deadlines");
+		expect(surfaces.map((surface) => surface.id)).toEqual(["huggingface"]);
+		expect(surfaces[0]?.icon).toBe("huggingFace");
+		expect(surfaces[0]?.path).toBe("agentero:plaza/huggingface");
+	});
+
+	it("respects individually hidden sources", () => {
+		expect(
+			agentRailSurfaces({ ...enabled, plazaHiddenSources: ["huggingface"] }),
+		).toEqual([]);
 	});
 
 	it("drops Plaza shortcuts while Plaza is disabled in Settings", () => {
-		expect(agentRailSurfaces({ plazaEnabled: false })).toEqual([]);
+		expect(agentRailSurfaces({ ...enabled, plazaEnabled: false })).toEqual([]);
 	});
 });

@@ -13,6 +13,7 @@ import { canonicalPaperPdfPath, findLocalPdfPath } from "@/lib/paper/media";
 import { notesPathForPaper } from "@/lib/paper/paths";
 import { isResearchTablePath } from "@/lib/research-table/model";
 import { fuzzyScore } from "@/lib/shell/commands/match";
+import { isLiteNavigationNode } from "@/lib/vault/create-menu";
 import { readVaultBytes, readVaultFile } from "@/lib/vault/fs";
 import { joinVaultPath } from "@/lib/vault/path";
 import { isMarkdownPath, isTextOpenable } from "@/lib/vault/path-kinds";
@@ -190,7 +191,7 @@ export function collectSidebarSearchFiles(
 			}
 		}
 	};
-	visit(tree);
+	visit(tree.filter((node) => isLiteNavigationNode(vault, node)));
 	return files;
 }
 
@@ -222,7 +223,10 @@ export function collectSidebarPickerTree(
 			.filter((child): child is FileNode => Boolean(child));
 		return children.length ? { ...node, children } : null;
 	};
-	return tree.map(keep).filter((node): node is FileNode => Boolean(node));
+	return tree
+		.filter((node) => isLiteNavigationNode(vault, node))
+		.map(keep)
+		.filter((node): node is FileNode => Boolean(node));
 }
 
 /**
@@ -261,7 +265,10 @@ export function filterSidebarPickerTree(
 			.filter((child): child is FileNode => Boolean(child));
 		return children.length ? { ...node, children } : null;
 	};
-	return tree.map(keep).filter((node): node is FileNode => Boolean(node));
+	return tree
+		.filter((node) => isLiteNavigationNode(vault, node))
+		.map(keep)
+		.filter((node): node is FileNode => Boolean(node));
 }
 
 export function rankSidebarSearchFiles(

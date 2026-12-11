@@ -4,13 +4,7 @@
  * tree updates no longer re-render the whole App.
  */
 
-import {
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useMemo,
-	useRef,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { registerFileTreeHandle } from "@/components/shell/file-tree-registry";
 import {
@@ -19,8 +13,6 @@ import {
 	VaultSidebarHeader,
 } from "@/components/sidebar/file-tree";
 import { PaperInfoPanel } from "@/components/sidebar/paper-info-panel";
-import { useTexProject } from "@/components/sidebar/use-tex-project";
-import { WritingOutline } from "@/components/writing/writing-outline";
 import {
 	useLibraryStore,
 	useSettings,
@@ -86,7 +78,11 @@ import {
 	startRenamePath,
 	trashPathsAndNotify,
 } from "@/lib/vault/actions";
-import { createContextFor, createKindsFor } from "@/lib/vault/create-menu";
+import {
+	createContextFor,
+	createKindsFor,
+	isLiteNavigationNode,
+} from "@/lib/vault/create-menu";
 import { isRemoteVaultHandle } from "@/lib/vault/remote/remote-vault";
 import { loadDirChildren, type TreeCreateKind } from "@/lib/vault/store";
 import {
@@ -97,7 +93,6 @@ import {
 	selectLibrary,
 	selectTrash,
 } from "@/lib/workspace/actions";
-import { bindWritingVault } from "@/lib/writing/store";
 
 // Stable callbacks so the memoized header / tree bail out on unrelated renders.
 // The wand returns as soon as its inputs are queued; the background task HUD
@@ -159,45 +154,11 @@ export function VaultSidebar() {
 	const { t } = useTranslation(["app", "sidebar"]);
 	const vaultPath = useVaultStore((s) => s.vaultPath);
 	const tree = useVaultStore((s) => s.tree);
-	const treeWithWriting = useMemo(() => {
-		if (!vaultPath) return tree;
-		const dataRoot = joinVaultPath(vaultPath, "data")
-			.replaceAll("\\", "/")
-			.toLowerCase();
-		// Legacy `data/` folders stay visible only while they hold content. New
-		// vaults never scaffold one, and new work belongs in `experiments/`.
-		const withoutEmptyData = tree.filter((node) => {
-			if (node.kind !== "directory") return true;
-			if (node.path.replaceAll("\\", "/").toLowerCase() !== dataRoot)
-				return true;
-			return !(
-				Array.isArray(node.children) &&
-				node.children.length === 0 &&
-				!node.childrenPending
-			);
-		});
-		const withRoot = (nodes: typeof tree, name: string) => {
-			const path = joinVaultPath(vaultPath, name);
-			const present = nodes.some(
-				(node) =>
-					node.path.replaceAll("\\", "/").toLowerCase() ===
-					path.replaceAll("\\", "/").toLowerCase(),
-			);
-			return present
-				? nodes
-				: [
-						...nodes,
-						{
-							id: path,
-							path,
-							name,
-							kind: "directory" as const,
-							children: [],
-						},
-					];
-		};
-		return withRoot(withRoot(withoutEmptyData, "thesis"), "experiments");
-	}, [tree, vaultPath]);
+	// Projection only: never change the underlying vault or remove prior work.
+	const readingTree = useMemo(
+		() => tree.filter((node) => isLiteNavigationNode(vaultPath, node)),
+		[tree, vaultPath],
+	);
 	const treeLoading = useVaultStore((s) => s.treeLoading);
 	const treeSelectedPath = useVaultStore((s) => s.treeSelectedPath);
 	const activeTab = useWorkspaceStore(
@@ -208,21 +169,21 @@ export function VaultSidebar() {
 	const createTarget = useMemo(() => {
 		if (!vaultPath) return { parent: null, kinds: [], paperBase: false };
 		const selected =
-			treeSelectedPath && treeFindNode(treeWithWriting, treeSelectedPath)
+			treeSelectedPath && treeFindNode(readingTree, treeSelectedPath)
 				? treeSelectedPath
 				: null;
 		const activePath =
-			activeTab?.path && treeFindNode(treeWithWriting, activeTab.path)
+			activeTab?.path && treeFindNode(readingTree, activeTab.path)
 				? activeTab.path
 				: null;
 		const focusPath = selected ?? activePath;
 		if (!focusPath) return { parent: null, kinds: [], paperBase: false };
-		const parent = resolveCreateParent(vaultPath, focusPath, treeWithWriting);
+		const parent = resolveCreateParent(vaultPath, focusPath, readingTree);
 		// The library root manages its own folders; don't offer tree create there.
 		if (isPapersRoot(parent)) {
 			return { parent, kinds: [], paperBase: false };
 		}
-		const baseNode = treeFindNode(treeWithWriting, parent);
+		const baseNode = treeFindNode(readingTree, parent);
 		const paperBase =
 			baseNode?.kind === "directory" &&
 			isPaperDirectory(baseNode.path, baseNode.children);
@@ -231,7 +192,7 @@ export function VaultSidebar() {
 			kinds: createKindsFor(createContextFor(vaultPath, focusPath)),
 			paperBase: Boolean(paperBase),
 		};
-	}, [activeTab, vaultPath, treeSelectedPath, treeWithWriting]);
+	}, [activeTab, vaultPath, treeSelectedPath, readingTree]);
 	const onCreate = useCallback(
 		(kind: TreeCreateKind) => {
 			if (!vaultPath || !createTarget.parent) return;
@@ -258,15 +219,6 @@ export function VaultSidebar() {
 	const paperTreeLabelMode = useSettings((s) => s.paperTreeLabelMode);
 	const paperTreeSortMode = useSettings((s) => s.paperTreeSortMode);
 	const paperMeta = activeTab?.paperMeta ?? null;
-	const texProjectPath = useTexProject(
-		vaultPath,
-		activeTab?.path ?? null,
-		activeTab?.writingRoot ?? activeTab?.texRoot,
-	);
-	useLayoutEffect(() => {
-		bindWritingVault(vaultPath);
-	}, [vaultPath]);
-
 	// While a paper / note tab hydrates, its own `paperMeta` is still null.
 	// Resolve the owning paper from the tree/path so Paper Info does not
 	// unmount/remount and resize the tree viewport mid-open (WebKit
@@ -357,7 +309,7 @@ export function VaultSidebar() {
 				<div className="flex min-h-0 flex-1 flex-col pl-1">
 					<FileTree
 						ref={fileTreeRef}
-						nodes={treeWithWriting}
+						nodes={readingTree}
 						loading={treeLoading}
 						selectedPath={treeSelectedPath}
 						vaultPath={vaultPath}
@@ -406,16 +358,12 @@ export function VaultSidebar() {
 					/>
 				</div>
 			</div>
-			{texProjectPath ? (
-				<div className="flex h-[35%] min-h-32 shrink-0 flex-col">
-					<WritingOutline texPath={texProjectPath} />
-				</div>
-			) : !displayedPaperMeta ? null : (
+			{displayedPaperMeta ? (
 				<PaperInfoPanel
 					meta={displayedPaperMeta}
 					onTagsChange={onPaperTagsChange}
 				/>
-			)}
+			) : null}
 		</>
 	);
 }

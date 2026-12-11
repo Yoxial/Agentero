@@ -188,7 +188,6 @@ export {
 	ensureLayoutModel,
 	getLayoutModelStatus,
 	layoutModelLocalUrl,
-	prefetchLayoutModel,
 } from "@/lib/pdf/layout/model";
 export {
 	buildLayoutDocumentResult,

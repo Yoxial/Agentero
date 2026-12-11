@@ -46,8 +46,7 @@ html body { overflow-y: visible !important; }
 /* The site smooth-scrolls its layout root while centring a page action; the
    bridge re-pins that root, and a running smooth animation would win. */
 .ms-page-container { scroll-behavior: auto !important; }
-/* Matches the Papers with Code panel: a quiet pill in the page's own colour,
-   no mark, no borrowed site classes. */
+/* A quiet pill in the page's own colour, without a mark or borrowed site classes. */
 .agentero-import {
   display: inline-flex;
   align-items: center;
@@ -355,9 +354,8 @@ html body { overflow-y: visible !important; }
       var current = paperId(location.pathname);
       if (!current) return;
       // Sit beside the detail page's own 「arXiv 原文 / PDF / Git」 actions as a
-      // standalone pill, the same affordance the Papers with Code panel uses. The
-      // row is found through the arXiv favicon: its classes are content-hashed and
-      // its label is localized, but the icon's src is neither.
+      // standalone pill. Find the row through the arXiv favicon: the classes
+      // are content-hashed and the label is localized, but the icon src is neither.
       var icon = document.querySelector('img[src*="arxiv.org"]');
       var arxivAction = icon && icon.parentElement;
       var row = arxivAction && arxivAction.parentNode;
@@ -874,10 +872,10 @@ mod tests {
         assert!(NAV_BRIDGE.contains("if (!title || !title.parentNode) continue;"));
     }
 
-    /// The affordance mirrors the Papers with Code panel: a quiet pill in the
-    /// page's own colour, with no brand mark and no borrowed site classes.
+    /// The affordance is a quiet pill in the page's own colour,
+    /// with no brand mark and no borrowed site classes.
     #[test]
-    fn matches_the_papers_with_code_pill_style() {
+    fn uses_the_quiet_pill_style() {
         assert!(NAV_BRIDGE.contains("border-radius: 999px;"));
         assert!(NAV_BRIDGE.contains("color-mix(in oklab, currentColor 7%, transparent)"));
         assert!(!NAV_BRIDGE.contains("agentero-import-logo"));

@@ -7,6 +7,7 @@ import { loadCustomProperties } from "@/lib/paper/custom-properties-store";
 import i18n from "@/i18n";
 import { clearAgentVaultState } from "@/lib/agent/agent-session-store";
 import { rebaseAgentWindowForVaultSwitch } from "@/lib/agent/agent-window";
+import { invalidateCatalogScan } from "@/lib/agent/catalog-scan";
 import { sessionMetaStore } from "@/lib/agent/session-meta-store";
 import { closeZenWorkspace } from "@/lib/agent/zen-store";
 import { commands } from "@/lib/core/bindings";
@@ -41,7 +42,6 @@ import {
 import { reconcileExternalLibraryChange } from "@/lib/paper/library-sync";
 import { clearAnnotationsVaultState } from "@/lib/pdf/annotations-store";
 import { clearLayoutVaultState } from "@/lib/pdf/layout/store";
-import { recommendArxiv } from "@/lib/recommend";
 import { isFeatureViewType } from "@/lib/shell/feature-window";
 import {
 	clearUiVaultState,
@@ -89,6 +89,8 @@ export function registerLifecycleHandlers(): () => void {
 	registerExternalLibraryReconciler(reconcileExternalLibraryChange);
 	const unregisterSuggestions = registerSuggestionLifecycle();
 	const offs = [
+		// Registry edits can happen in Settings while the Agent panel is closed.
+		lifecycle.on("agent:registry-changed", invalidateCatalogScan),
 		// Full-document layout translation runs for minutes with the user
 		// elsewhere, so its terminal state gets an audio cue. Other job kinds
 		// stay visual: they are frequent and usually already on screen. The OS
@@ -160,10 +162,6 @@ export function registerLifecycleHandlers(): () => void {
 					() => commands.paperIngestReconcile({ vaultPath: vaultId }),
 					{ fallback: "paper ingest reconcile failed" },
 				).catch(() => undefined);
-				// Warm today's arXiv ranking so the Plaza panel opens instantly. The
-				// Host returns its stored same-day run untouched and exits early when
-				// no embedding endpoint is configured, so this is usually free.
-				void recommendArxiv({ vaultPath: vaultId }).catch(() => undefined);
 			}
 			// The bus serializes Host release after hold, including a switch
 			// that occurred while the hold IPC was pending.

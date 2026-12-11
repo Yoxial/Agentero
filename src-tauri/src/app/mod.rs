@@ -114,9 +114,6 @@ pub fn run() {
                 crate::features::paper::discovery::proxy::modelscope::handle(request, responder);
             },
         )
-        .register_asynchronous_uri_scheme_protocol("agentero-pwc", |_ctx, request, responder| {
-            crate::features::paper::discovery::proxy::pwc::handle(request, responder);
-        })
         .register_asynchronous_uri_scheme_protocol("agentero-web", |_ctx, request, responder| {
             crate::features::web::proxy::handle(request, responder);
         })
@@ -438,14 +435,6 @@ pub fn run() {
             settings.network_proxy_enabled,
             settings.network_proxy_url.clone(),
         );
-        // Prefetch PP-DocLayoutV3 into XDG as a JobCenter `modelDownload` job;
-        // the tasks-panel projection shows progress, concurrent triggers dedupe.
-        // Perf runs skip it so a startup measurement is not mixed with a download.
-        if !agentero_core::perf::enabled() {
-            crate::features::paper::analyze::layout::model_assets::spawn_background_download(
-                app.handle().clone(),
-            );
-        }
         // Windows: the React title bar draws the caption buttons, so the native
         // frame is removed before `on_page_load` reveals the window. macOS keeps
         // its Overlay title bar + traffic lights (tauri.macos.conf); Linux keeps

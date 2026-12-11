@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { lazy, memo, Suspense, useCallback, useEffect } from "react";
+import { lazy, memo, Suspense, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { PapersLibrary } from "@/components/library/papers-library";
 import { PlazaTabView } from "@/components/plaza/plaza-tab-view";
@@ -8,17 +8,8 @@ import type { PdfViewerHandle } from "@/components/viewer";
 import { HtmlViewer, ImageViewer } from "@/components/viewer";
 import { LocalHtmlViewer } from "@/components/viewer/local-html-viewer";
 import { RecycleBinView } from "@/components/workspace/recycle-bin-view";
-import { TexProjectView } from "@/components/writing/tex-project-view";
-import { useSharedWritingEditor } from "@/components/writing/writing-cloud-context";
 import { useSettings } from "@/hooks/use-app-stores";
 import type { HtmlPreviewGrant } from "@/lib/core/bindings";
-import { errorText } from "@/lib/core/error";
-import { notifyError } from "@/lib/core/notify";
-import { boardVaultPath } from "@/lib/experiments/board-vault";
-import {
-	campaignIdFromVirtualPath,
-	isCampaignVirtualPath,
-} from "@/lib/experiments/path";
 import type { PaperLibraryRow, PaperMetadata } from "@/lib/paper";
 import { isRemoteArxivPath } from "@/lib/paper";
 import type { PdfVisualSessionTrace } from "@/lib/pdf/agent-trace/types";
@@ -26,12 +17,9 @@ import type { PdfAskThread } from "@/lib/pdf/ask/types";
 import type { PdfHighlight } from "@/lib/pdf/highlight/types";
 import type { LibraryColumnPref } from "@/lib/settings";
 import { isMarkdownPath, paperRelFromNotes } from "@/lib/vault";
+import { createContextFor } from "@/lib/vault/create-menu";
 import type { WikiRenameHeadingRequest } from "@/lib/wiki";
 import type { SaveTarget } from "@/lib/workspace/autosave";
-import {
-	openWritingFile,
-	rememberWritingSource,
-} from "@/lib/workspace/navigation";
 import { updateTab } from "@/lib/workspace/store";
 import { type DocTab, tabIsPaperNotes } from "@/lib/workspace/tabs";
 import {
@@ -40,10 +28,6 @@ import {
 	viewerModeSpec,
 } from "@/lib/workspace/viewer";
 import { isWritingSource } from "@/lib/workspace/writing-focus";
-import {
-	isWritingPath,
-	resolveWritingTarget,
-} from "@/lib/writing/project-target";
 
 // Heavyweight viewers are lazy-loaded so the EmbedPDF (PDFium) and Plate
 // editor bundles stay out of the initial chunk and are fetched on first use.
@@ -58,19 +42,9 @@ const MarkdownEditor = lazy(() =>
 	})),
 );
 
-const TableViewer = lazy(() =>
-	import("@/components/research-table/table-viewer").then((m) => ({
-		default: m.TableViewer,
-	})),
-);
 const TextEditor = lazy(() =>
 	import("@/components/viewer/text-editor").then((m) => ({
 		default: m.TextEditor,
-	})),
-);
-const TexLiveViewer = lazy(() =>
-	import("@/components/viewer/texlive/tex-live-viewer").then((m) => ({
-		default: m.TexLiveViewer,
 	})),
 );
 // Zen pulls the whole Agent panel (composer, transcript, ACP hooks); keep it
@@ -88,16 +62,16 @@ const AgentDockView = lazy(() =>
 	})),
 );
 
-const ExperimentsPanel = lazy(() =>
-	import("@/components/experiments/experiments-panel").then((m) => ({
-		default: m.ExperimentsPanel,
-	})),
-);
-const CampaignView = lazy(() =>
-	import("@/components/experiments/campaign-view").then((m) => ({
-		default: m.CampaignView,
-	})),
-);
+/** Restored full-edition tabs must not start jobs, connect to a compute
+ * server, or make cloud-authored sources writable in Lite. */
+function RetiredWorkspaceNotice() {
+	const { t } = useTranslation("app");
+	return (
+		<p className="p-4 text-sm text-muted-foreground" role="status">
+			{t("lite.retiredWorkspace")}
+		</p>
+	);
+}
 
 /** Library-tab-only props (ignored by PDF / editor / trash). */
 export type DocViewLibraryProps = {
@@ -362,7 +336,6 @@ export const DocumentContent = memo(function DocumentContent({
 	localHtmlGrant,
 }: DocumentContentProps) {
 	const plazaEnabled = useSettings((s) => s.plazaEnabled);
-	const cloud = useSharedWritingEditor(tab.path);
 	// Bind tab.id once per tab so PdfViewer's memo bails out when only the tab
 	// record changes (highlight / ask patches via updateTab).
 	const handlePdfHandle = useCallback(
@@ -399,22 +372,14 @@ export const DocumentContent = memo(function DocumentContent({
 		},
 		[editor?.onTabPatch, isNotes, tab.id],
 	);
-	if (tab.texLive) {
-		if (!active && !keepMounted) return null;
-		const texRoot = tab.texRoot ?? tab.path.replace(/\.pdf$/i, ".tex");
-		return (
-			<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-				<Suspense
-					fallback={<TabLoadingSkeleton shape={tabSkeletonShape(tab)} />}
-				>
-					<TexLiveViewer
-						rootPath={texRoot}
-						vaultPath={vaultPath}
-						active={active}
-					/>
-				</Suspense>
-			</div>
-		);
+	if (
+		tab.kind === "experiments" ||
+		tab.mode === "research-table" ||
+		tab.texLive ||
+		((tab.writingRoot || createContextFor(vaultPath, tab.path) === "thesis") &&
+			(tab.mode === "text" || tab.mode === "markdown"))
+	) {
+		return <RetiredWorkspaceNotice />;
 	}
 	if (tab.texCompiling && !tab.pdfBytes && !tab.pdfUrl) {
 		if (!active && !keepMounted) return null;
@@ -492,25 +457,6 @@ export const DocumentContent = memo(function DocumentContent({
 		return (
 			<Suspense fallback={<TabLoadingSkeleton shape={tabSkeletonShape(tab)} />}>
 				<ZenView active={active} />
-			</Suspense>
-		);
-	}
-	if (tab.kind === "experiments") {
-		const campaignId = isCampaignVirtualPath(tab.path)
-			? campaignIdFromVirtualPath(tab.path)
-			: null;
-		return (
-			<Suspense fallback={<TabLoadingSkeleton shape={tabSkeletonShape(tab)} />}>
-				{campaignId ? (
-					<CampaignView
-						key={campaignId}
-						panelId={tab.id}
-						vaultPath={boardVaultPath(vaultPath)}
-						campaignId={campaignId}
-					/>
-				) : (
-					<ExperimentsPanel vaultPath={boardVaultPath(vaultPath)} />
-				)}
 			</Suspense>
 		);
 	}
@@ -676,38 +622,8 @@ export const DocumentContent = memo(function DocumentContent({
 			</div>
 		);
 	}
-	if (tab.mode === "research-table") {
-		if (!text) return null;
-		if (!active && !keepMounted && !tab.textDirty)
-			return <TabLoadingSkeleton shape={tabSkeletonShape(tab)} />;
-		return (
-			<div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
-				<Suspense
-					fallback={<TabLoadingSkeleton shape={tabSkeletonShape(tab)} />}
-				>
-					<TableViewer
-						key={tab.id}
-						panelId={tab.id}
-						path={tab.path}
-						seed={tab.textSeed}
-						reloadKey={tab.textKey}
-						vaultPath={vaultPath}
-						onReload={(textSeed) =>
-							text.onTabPatch(tab.id, { textSeed, textKey: tab.textKey + 1 })
-						}
-						onPersist={text.onPersistFile}
-						onDirtyChange={(dirty) =>
-							text.onTabPatch(tab.id, { textDirty: dirty })
-						}
-					/>
-				</Suspense>
-			</div>
-		);
-	}
 	if (tab.mode === "text") {
 		if (!text) return null;
-		if (cloud.pending || (cloud.session && !cloud.shared))
-			return <TabLoadingSkeleton shape={tabSkeletonShape(tab)} />;
 		// A failed save leaves the only draft in the mounted editor.
 		if (!active && !keepMounted && !tab.textDirty)
 			return <TabLoadingSkeleton shape={tabSkeletonShape(tab)} />;
@@ -721,8 +637,7 @@ export const DocumentContent = memo(function DocumentContent({
 						// in place via `reloadKey` (view state, scroll and undo
 						// survive). A writing source swap bumps `textEpoch` instead —
 						// the new file must not inherit the old file's undo history.
-						key={`text-${tab.id}-${tab.textEpoch}-${cloud.shared ? (cloud.shared.readOnly ? "cloud-view" : "cloud-edit") : "local"}`}
-						shared={cloud.shared ?? undefined}
+						key={`text-${tab.id}-${tab.textEpoch}`}
 						panelId={tab.id}
 						hideLintFooter={isWritingSource(tab, vaultPath)}
 						seed={tab.textSeed}
@@ -792,51 +707,7 @@ export const DocumentContent = memo(function DocumentContent({
 	);
 }, docViewPropsEqual);
 
-/** The project frame belongs to every project file, independent of viewer mode. */
+/** Lite never mounts the thesis authoring frame around a document. */
 export function DocView(props: DocViewProps) {
-	const { tab, vaultPath, active, keepMounted } = props;
-	useEffect(() => {
-		if (active && tab.writingRoot)
-			rememberWritingSource(tab.path, tab.writingRoot);
-	}, [active, tab.path, tab.writingRoot]);
-	useEffect(() => {
-		if (
-			!active ||
-			!vaultPath ||
-			tab.writingRoot ||
-			!isWritingPath(vaultPath, tab.path)
-		)
-			return;
-		let cancelled = false;
-		void resolveWritingTarget(vaultPath, tab.path)
-			.then((project) => {
-				if (cancelled || !project) return;
-				if (project.compiledPdf) openWritingFile(tab.path, project.root, true);
-				else updateTab(tab.id, { writingRoot: project.root });
-			})
-			.catch((error) => {
-				if (!cancelled) notifyError(errorText(error));
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [active, vaultPath, tab.id, tab.path, tab.writingRoot]);
-	const content = <DocumentContent {...props} />;
-	// Removing the project wrapper remounts its editor, even if the inner
-	// content itself opts out of LRU eviction while a save is pending.
-	const dirty = tab.textDirty || tab.markdownDirty || tab.notesDirty;
-	if (vaultPath && tab.writingRoot && (active || keepMounted || dirty)) {
-		return (
-			<TexProjectView
-				panelId={tab.id}
-				sourcePath={tab.path}
-				projectRoot={tab.writingRoot}
-				vaultPath={vaultPath}
-				active={active}
-			>
-				{content}
-			</TexProjectView>
-		);
-	}
-	return content;
+	return <DocumentContent {...props} />;
 }

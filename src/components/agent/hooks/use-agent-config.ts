@@ -53,6 +53,7 @@ import {
 	errorText,
 	mergeModelChoices,
 } from "@/lib/agent/chat-state";
+import { prefetchAgentCatalog } from "@/lib/agent/prefetch-catalog";
 import type { AcpCommand } from "@/lib/agent/slash-commands";
 import {
 	completeBackgroundTask,
@@ -302,8 +303,8 @@ export function useAgentConfig({
 			try {
 				// Scan first: the catalog scan auto-registers agents that are on PATH
 				// but not yet persisted, so listAgents() returns them without
-				// requiring the user to open Settings first. Mounts reuse the app-start
-				// scan; user-visible waits (CLI login, agent switch) force a fresh one.
+				// requiring the user to open Settings first. The panel and soft-probe
+				// share this scan; explicit login and switch actions force a fresh one.
 				const scan = await scanCatalogCached({ force: opts?.forceCatalog });
 				const [list, discoveredSkills] = await Promise.all([
 					listAgents(),
@@ -321,6 +322,7 @@ export function useAgentConfig({
 	);
 
 	useEffect(() => {
+		prefetchAgentCatalog();
 		void refresh();
 	}, [refresh]);
 

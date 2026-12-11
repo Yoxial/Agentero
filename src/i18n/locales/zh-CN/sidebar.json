@@ -365,9 +365,6 @@
 			"showTranslation": "查看译文",
 			"importing": "正在导入…"
 		},
-		"pwc": {
-			"label": "Papers with Code"
-		},
 		"arxivRec": {
 			"label": "arXiv 每日推荐",
 			"read": "阅读",
@@ -435,51 +432,7 @@
 			"markRead": "标记为已读",
 			"markUnread": "标记为未读"
 		},
-		"ccfDeadlines": {
-			"label": "CCF 截稿",
-			"starConference": "收藏 {{title}}",
-			"unstarConference": "取消收藏 {{title}}",
-			"starredFilterLabel": "只看收藏",
-			"clearStarredFilter": "关闭收藏筛选",
-			"saveStarredFailed": "收藏保存失败，请重试",
-			"starredCardTitle": "收藏倒计时",
-			"viewAllStarred": "查看全部",
-			"viewAllStarredLabel": "查看全部收藏会议",
-			"starredCardLoading": "正在加载收藏会议…",
-			"starredCardLoadFailed": "会议数据加载失败，请点击刷新重试。",
-			"refreshStarred": "刷新收藏会议",
-			"deadlineUnknown": "时间待确认",
-			"starredUnavailable": "有 {{count}} 条收藏已截止或暂时无法获取。",
-			"displayOptions": "显示设置",
-			"showStarredCard": "在 Agent 欢迎页显示收藏",
-			"saveDisplayFailed": "显示设置保存失败，请重试",
-			"searchPlaceholder": "搜索…",
-			"searchLabel": "搜索会议",
-			"rankAll": "全部",
-			"filterLabel": "按 CCF 评级筛选",
-			"categoryLabel": "按 CCF 分类筛选",
-			"categoryAll": "全部分类",
-			"categories": {
-				"ds": "计算机体系结构",
-				"nw": "计算机网络",
-				"sc": "网络与信息安全",
-				"se": "软件工程/系统软件",
-				"db": "数据库/数据挖掘",
-				"ct": "计算机科学理论",
-				"cg": "计算机图形学与多媒体",
-				"ai": "人工智能",
-				"hi": "人机交互与普适计算",
-				"mx": "交叉/综合/新兴"
-			},
-			"openOfficial": "打开会议官网",
-			"today": "今天",
-			"daysLeft": "{{days}} 天",
-			"empty": "暂无即将到来的截稿日期。",
-			"emptyFiltered": "当前筛选下暂无截稿。",
-			"loadFailed": "加载 CCF 截稿数据失败。",
-			"estimated": "预计",
-			"estimatedHint": "根据往届推算，尚未正式公布。"
-		}
+		"retiredSource": "精简版不再提供此来源。请从广场选择其他论文来源。"
 	},
 	"zoteroMigrate": {
 		"button": "从 Zotero 迁移",
@@ -648,9 +601,7 @@
 		"zhihuAsk": "去知乎提问",
 		"zhihuAskHint": "根据这篇论文生成提问草稿并复制，然后打开知乎",
 		"zhihuAskCopied": "提问草稿已复制，去知乎粘贴即可发布",
-
 		"zhihuDraftHeading": "提问草稿",
-
 		"zhihuDraftCopy": "再次复制",
 		"resize": "调整信息面板高度",
 		"selectPrompt": "选择一篇论文以查看元数据。",

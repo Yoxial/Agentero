@@ -11,7 +11,6 @@ import { memo, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentLogo } from "@/components/agent/agent-logo";
 import { AgentSwitcher } from "@/components/agent/agent-switcher";
-import { StarredConferenceCard } from "@/components/agent/zen/starred-conference-card";
 import {
 	ActivityHeatmap,
 	durationText,
@@ -217,7 +216,6 @@ export const ZenWelcome = memo(function ZenWelcome({
 					/>
 				</div>
 			</section>
-			<StarredConferenceCard />
 		</div>
 	);
 });

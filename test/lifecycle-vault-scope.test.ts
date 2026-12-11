@@ -161,6 +161,8 @@ describe("vault:opened scope", () => {
 		expect(mocks.refreshTree).toHaveBeenCalledWith("/vault-a");
 		expect(mocks.maybeShowPaperBackfill).toHaveBeenCalledWith("/vault-a");
 		expect(mocks.seedVaultSkills).toHaveBeenCalledWith("/vault-a");
+		// Paper discovery is on demand: opening a vault must not run embeddings.
+		expect(mocks.commandSpy("recommendArxiv")).not.toHaveBeenCalled();
 		// The window registers its hold in setup; the Host only releases when
 		// the last holder lets go (see `vault_session::VaultHolders`).
 		expect(mocks.commandSpy("vaultHold")).toHaveBeenCalledWith("/vault-a");
