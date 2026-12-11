@@ -379,6 +379,8 @@ function normalizePartial(
 		downloadFulltextWhenNoRemotePreview?: boolean;
 		/** @deprecated pre-#242 single editor font preset */
 		editorFontFamily?: string;
+		/** Ignore the credential in old settings without retaining it in UI state. */
+		zhihuAccessSecret?: unknown;
 	},
 ): AppSettings {
 	const {
@@ -389,6 +391,7 @@ function normalizePartial(
 		downloadFulltextToLocal: _d1,
 		downloadFulltextWhenNoRemotePreview: _d2,
 		editorFontFamily: legacyEditorFontFamily,
+		zhihuAccessSecret: _removedCredential,
 		...rest
 	} = parsed;
 	const merged = { ...DEFAULT_SETTINGS, ...rest };
@@ -409,11 +412,6 @@ function normalizePartial(
 	merged.easyScholarRanks = Array.isArray(parsed.easyScholarRanks)
 		? normalizeEasyScholarRanks(parsed.easyScholarRanks)
 		: [...DEFAULT_EASY_SCHOLAR_RANKS];
-	if (typeof parsed.zhihuAccessSecret !== "string") {
-		merged.zhihuAccessSecret = DEFAULT_SETTINGS.zhihuAccessSecret;
-	} else {
-		merged.zhihuAccessSecret = parsed.zhihuAccessSecret.trim();
-	}
 	if (typeof parsed.networkProxyEnabled !== "boolean") {
 		merged.networkProxyEnabled = DEFAULT_SETTINGS.networkProxyEnabled;
 	}

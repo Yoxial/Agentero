@@ -20,9 +20,9 @@ use crate::features::agent::context_turn::{
 };
 use crate::features::agent::hosted_turn::{HostedTurn, TurnLease};
 use crate::features::agent::models::{
-    is_builtin_template, AgentCost, AgentDescriptor, AgentFailedEvent, AgentResultPayload,
-    AgentStatusEvent, AgentSteerOutcome, AgentStreamEvent, AgentStreamKind, AgentTemplate,
-    AgentTurnTelemetry, PromptImage,
+    AgentCost, AgentDescriptor, AgentFailedEvent, AgentResultPayload, AgentStatusEvent,
+    AgentSteerOutcome, AgentStreamEvent, AgentStreamKind, AgentTemplate, AgentTurnTelemetry,
+    PromptImage,
 };
 use crate::features::agent::prompt::envelope::build_prompt;
 use crate::features::agent::prompt::skills::{
@@ -240,7 +240,6 @@ async fn prepare_run_turn(params: &RunOnceParams) -> Result<RunTurnPrep, AppErro
     let cli = if params.remote.is_none()
         && !params.is_acp_command
         && params.vault_path.is_some()
-        && !is_builtin_template(&params.desc.template)
         && (params.desc.template != AgentTemplate::Custom || params.desc.supports_shell)
     {
         crate::features::agent::install::turn_cli(params.app.app_handle())

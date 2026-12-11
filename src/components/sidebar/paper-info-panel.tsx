@@ -5,16 +5,13 @@ import {
 	ExternalLink,
 	FileCode2,
 	Library,
-	Loader2,
 	Pencil,
 	Quote,
 	Tag,
 	Users,
 } from "lucide-react";
 import {
-	type ComponentProps,
 	type ComponentType,
-	forwardRef,
 	type KeyboardEvent,
 	type ReactNode,
 	type PointerEvent as ReactPointerEvent,
@@ -30,7 +27,6 @@ import {
 	SiGithub,
 	SiHuggingface,
 	SiModelscope,
-	SiZhihu,
 } from "react-icons/si";
 import {
 	AlphaXivIcon,
@@ -60,9 +56,6 @@ import {
 } from "@/components/ui/popover";
 import { useChromeLayoutStore, useSettings } from "@/hooks/use-app-stores";
 import { copyTextToClipboard } from "@/lib/core/clipboard";
-import { errorText } from "@/lib/core/error";
-import { notifyError } from "@/lib/core/notify";
-import { openExternalUrl } from "@/lib/core/open-external";
 import { cn } from "@/lib/core/utils";
 import {
 	clampPaperInfoHeightPx,
@@ -83,15 +76,9 @@ import {
 	withPaperTagColor,
 } from "@/lib/paper/tags";
 import { venueInfo } from "@/lib/paper/venue-info";
-import {
-	buildPaperZhihuDraft,
-	copyPaperZhihuDraft,
-	type ZhihuDraft,
-} from "@/lib/paper/zhihu-ask";
 import { type TagColorId, tagSwatchStyle } from "@/lib/ui/tag-colors";
 import { isRemoteVaultHandle } from "@/lib/vault/remote/remote-vault";
 import { getVaultPath } from "@/lib/vault/store";
-import { ZHIHU_HOME_URL } from "@/lib/zhihu";
 
 type PaperInfoPanelProps = {
 	meta: PaperMetadata | null;
@@ -223,38 +210,6 @@ function ServiceLinkChip({
 		</a>
 	);
 }
-
-const ServiceActionChip = forwardRef<
-	HTMLButtonElement,
-	ComponentProps<"button"> & { label: string; icon: ReactNode }
->(function ServiceActionChip({ label, icon, className, ...props }, ref) {
-	return (
-		<button
-			ref={ref}
-			type="button"
-			title={label}
-			aria-label={label}
-			{...props}
-			className={cn(
-				"inline-flex h-6 min-w-0 flex-1 items-center justify-center gap-1 rounded-md border bg-background px-1.5",
-				"text-caption leading-none text-muted-foreground transition-colors",
-				"hover:bg-muted hover:text-foreground",
-				"focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-				"disabled:pointer-events-none disabled:opacity-60",
-				className,
-			)}
-		>
-			{icon}
-			<span className="min-w-0 truncate @max-[18rem]/paper-links:hidden">
-				{label}
-			</span>
-			<ExternalLink
-				className="size-2.5 shrink-0 opacity-70 @max-[18rem]/paper-links:hidden"
-				aria-hidden
-			/>
-		</button>
-	);
-});
 
 function TagsEditor({
 	tags,
@@ -532,11 +487,6 @@ export function PaperInfoPanel({
 	const panelRef = useRef<HTMLDivElement>(null);
 	/** Disable height transition while the user is dragging the resize handle. */
 	const [isDragging, setIsDragging] = useState(false);
-	/** Building the Zhihu question draft (Host round trip + optional translation). */
-	const [zhihuBusy, setZhihuBusy] = useState(false);
-	/** Last generated draft, shown in a popover so the user can inspect it. */
-	const [zhihuDraft, setZhihuDraft] = useState<ZhihuDraft | null>(null);
-	const [zhihuDraftOpen, setZhihuDraftOpen] = useState(false);
 	const dragRef = useRef<{
 		startY: number;
 		startHeight: number;
@@ -637,6 +587,16 @@ export function PaperInfoPanel({
 	const showPdf =
 		(!targets.arxivUrl && !targets.doiUrl) ||
 		(openreviewUrl && targets.pdfUrl !== targets.arxivUrl);
+	const hasPrimaryLinks = Boolean(
+		targets.arxivUrl ||
+			targets.doiUrl ||
+			(showPdf && targets.pdfUrl) ||
+			alphaXivUrl ||
+			modelScopeUrl,
+	);
+	const hasSecondaryLinks = Boolean(
+		codeRepoUrl || huggingFaceUrl || openreviewUrl || targets.htmlUrl,
+	);
 	const venue = meta ? venueInfo(meta, easyScholarRanks) : null;
 
 	const copyField = async (text: string | null | undefined, label: string) => {
@@ -650,28 +610,6 @@ export function PaperInfoPanel({
 				id: "paper-info-copied",
 			},
 		});
-	};
-
-	/**
-	 * "去知乎提问": build a question draft from the current paper (title
-	 * translated via Zhida when a secret is set), show it, copy it, then open
-	 * Zhihu. A desktop app cannot fill Zhihu's ask modal, so the draft lands on
-	 * the clipboard for the user to paste.
-	 */
-	const askOnZhihu = async () => {
-		if (!meta || zhihuBusy) return;
-		setZhihuBusy(true);
-		try {
-			const draft = await buildPaperZhihuDraft(meta);
-			setZhihuDraft(draft);
-			setZhihuDraftOpen(true);
-			await copyPaperZhihuDraft(draft);
-			openExternalUrl(ZHIHU_HOME_URL);
-		} catch (e) {
-			notifyError(errorText(e));
-		} finally {
-			setZhihuBusy(false);
-		}
 	};
 
 	return (
@@ -848,10 +786,15 @@ export function PaperInfoPanel({
 									}}
 								/>
 							</MetaRow>
-							<div className="@container/paper-links flex flex-col gap-1.5 px-3 pt-1.5">
+							<div
+								className={cn(
+									"@container/paper-links flex-col gap-1.5 px-3 pt-1.5",
+									hasPrimaryLinks || hasSecondaryLinks ? "flex" : "hidden",
+								)}
+							>
 								<div
 									className={cn(
-										"flex items-center gap-1.5",
+										hasPrimaryLinks ? "flex items-center gap-1.5" : "hidden",
 										openreviewUrl ? "flex-wrap" : "flex-nowrap overflow-hidden",
 									)}
 								>
@@ -906,70 +849,8 @@ export function PaperInfoPanel({
 											}
 										/>
 									) : null}
-									<Popover
-										open={zhihuDraftOpen && Boolean(zhihuDraft)}
-										onOpenChange={setZhihuDraftOpen}
-									>
-										<PopoverTrigger asChild>
-											<ServiceActionChip
-												label={t("paperInfo.zhihu")}
-												title={t("paperInfo.zhihuAskHint")}
-												onClick={() => void askOnZhihu()}
-												disabled={zhihuBusy}
-												icon={
-													zhihuBusy ? (
-														<Loader2
-															className="size-3.5 shrink-0 animate-spin"
-															aria-hidden
-														/>
-													) : (
-														<SiZhihu
-															className="size-3.5 shrink-0 text-[#0084FF]"
-															aria-hidden
-														/>
-													)
-												}
-											/>
-										</PopoverTrigger>
-										<PopoverContent
-											side="top"
-											align="start"
-											className="w-80 gap-2 p-3"
-										>
-											{zhihuDraft ? (
-												<div className="flex flex-col gap-2">
-													<div className="text-xs font-medium text-muted-foreground">
-														{t("paperInfo.zhihuDraftHeading")}
-													</div>
-													<div className="rounded-md border bg-muted/40 p-2">
-														<div className="break-words font-medium text-foreground text-xs">
-															{zhihuDraft.title}
-														</div>
-														<div className="agentero-scroll mt-1.5 max-h-52 overflow-y-auto whitespace-pre-wrap break-words text-caption text-muted-foreground">
-															{zhihuDraft.body}
-														</div>
-													</div>
-													<div>
-														<Button
-															type="button"
-															variant="outline"
-															size="xs"
-															onClick={() =>
-																void copyPaperZhihuDraft(zhihuDraft)
-															}
-														>
-															{t("paperInfo.zhihuDraftCopy")}
-														</Button>
-													</div>
-												</div>
-											) : null}
-										</PopoverContent>
-									</Popover>
 								</div>
-								{codeRepoUrl ||
-								huggingFaceUrl ||
-								openreviewUrl ||
-								targets.htmlUrl ? (
+								{hasSecondaryLinks ? (
 									<div
 										className={cn(
 											"flex items-center gap-1.5",

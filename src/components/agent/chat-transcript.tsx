@@ -83,7 +83,6 @@ import {
 } from "@/components/agent/sent-annotation-chip";
 import { SubagentToolCard } from "@/components/agent/subagent-card";
 import { ConversationToc } from "@/components/agent/zen/conversation-toc";
-import { ZhihuDiscussions } from "@/components/agent/zhihu-discussions";
 import {
 	selectionSurfaceProps,
 	useSelectionSource,
@@ -107,11 +106,7 @@ import {
 	annotationSnapshotsForMarkers,
 	formatAnnotationSnapshotsForCopy,
 } from "@/lib/agent/annotation-snapshot";
-import {
-	type AgentPhaseState,
-	isAgentAuthFailure,
-	isChatOnlyAgentTemplate,
-} from "@/lib/agent/api";
+import { type AgentPhaseState, isAgentAuthFailure } from "@/lib/agent/api";
 import {
 	type AgentPart,
 	type AskUserQuestion,
@@ -143,7 +138,6 @@ import { formatDurationMs, formatTps } from "@/lib/agent/session-meta-store";
 import { terminalToolData } from "@/lib/agent/terminal-tool";
 import type { PresentedFile } from "@/lib/core/bindings";
 import { cn } from "@/lib/core/utils";
-import type { PaperMetadata } from "@/lib/paper";
 import { workspaceStore } from "@/lib/workspace/store";
 import { isTexPath } from "@/lib/workspace/viewer";
 
@@ -1327,8 +1321,6 @@ export const ChatTranscript = memo(function ChatTranscript({
 	onEnterSelectMode,
 	onOpenChildSession,
 	selectionScopeKey,
-	agentTemplate = null,
-	paper = null,
 	phase = null,
 	welcome,
 }: {
@@ -1363,10 +1355,6 @@ export const ChatTranscript = memo(function ChatTranscript({
 	onEnterSelectMode?: (lineId: string) => void;
 	onOpenChildSession?: (childSessionId: string, label: string) => void;
 	selectionScopeKey?: string;
-	/** Active agent template — chat-only built-ins (Zhihu) get a bespoke empty state. */
-	agentTemplate?: string | null;
-	/** Focused paper metadata, used by the Zhihu empty-state discussion cards. */
-	paper?: PaperMetadata | null;
 	/** Loading phase of the in-flight turn (starting / waiting-model / reconnecting). */
 	phase?: AgentPhaseState | null;
 	/**
@@ -1382,9 +1370,6 @@ export const ChatTranscript = memo(function ChatTranscript({
 	const lines = useActiveChatLines();
 	const restoringHistorySession =
 		restoring || (hydratingSessionId === activeTabId && lines.length === 0);
-	// Chat-only built-ins (Zhihu) replace the generic suggestions with their own
-	// empty state.
-	const zhihuEmpty = isChatOnlyAgentTemplate(agentTemplate);
 	const showWelcome = Boolean(welcome) && activeTabId === "draft";
 
 	// Lifted Reasoning/Tool/Plan open state so virtualized rows keep their
@@ -1551,15 +1536,12 @@ export const ChatTranscript = memo(function ChatTranscript({
 						<MessageScrollerContent>
 							<MessageScrollerItem className="flex w-full flex-col gap-6">
 								<ConversationEmptyState
-									className={zhihuEmpty ? "px-2 py-8" : undefined}
 									title={t("empty.title")}
 									description={t(
 										writing ? "empty.writingDescription" : "empty.description",
 									)}
 								>
-									{zhihuEmpty ? (
-										<ZhihuDiscussions paper={paper} />
-									) : activeTabId === "draft" || activeTabIsRunning ? (
+									{activeTabId === "draft" || activeTabIsRunning ? (
 										<div className="mt-4 flex w-full max-w-sm flex-col items-stretch gap-2">
 											{activeTabIsRunning ? (
 												<Shimmer className="text-center text-sm">

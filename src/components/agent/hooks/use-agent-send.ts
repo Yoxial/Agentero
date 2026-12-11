@@ -28,10 +28,8 @@ import { formatLocaleTimestamp } from "@/i18n";
 import {
 	type AgentListResponse,
 	type AgentModeChoice,
-	agentTemplateById,
 	cancelAgentRun,
 	ensureCatalogAgent,
-	isChatOnlyAgentTemplate,
 	loadModelPref,
 	loadReasoningEffortPref,
 	markModelPicked,
@@ -806,19 +804,8 @@ export function useAgentSend({
 				activeConversationRef.current = null;
 			}
 			const target = resolveResumeTarget(options, forceNewSession);
-			// Chat-only built-in agents (e.g. the Zhihu agent) cannot read Vault
-			// files; injecting the read-instruction block would leak local paths to
-			// a third-party service, so drop the auto-added context entirely and
-			// send only public paper metadata instead.
-			const chatOnly = isChatOnlyAgentTemplate(
-				agentTemplateById(registry, agent.agentId),
-			);
-			const turnContextPaths = chatOnly ? [] : resolvedContextPaths;
-			// Chat-only agents get the focused paper's public metadata (never a
-			// local path) so they can answer about "this paper".
-			const turnPaper = chatOnly ? (selectedPaperMeta ?? null) : null;
 			const plazaScratchByPath = await preparePlazaScratchFor(
-				turnContextPaths,
+				resolvedContextPaths,
 				isAcpCommand,
 			);
 			const { prompt, images, visualAnnotations, historyTitle } =
@@ -826,8 +813,7 @@ export function useAgentSend({
 					// ACP command chips already collapsed into `turnText`; keep the raw
 					// draft for mention / visual markers on normal turns.
 					text: isAcpCommand ? turnText : textRaw,
-					contextPaths: turnContextPaths,
-					paper: turnPaper,
+					contextPaths: resolvedContextPaths,
 					visualDrafts: resolvedVisualDrafts,
 					attachedImages,
 					isAcpCommand,
@@ -882,14 +868,14 @@ export function useAgentSend({
 				isAcpCommand,
 				images,
 				workflow,
-				workflowTarget: resolveWorkflowTarget(turnContextPaths, workflow),
+				workflowTarget: resolveWorkflowTarget(resolvedContextPaths, workflow),
 				modelId: agent.modelId,
 				preferredEffort: agent.preferredEffort,
 				skillIds: resolvedSkillIds,
 				context: isAcpCommand
 					? null
 					: sidebarContextRequest({
-							contextPaths: turnContextPaths,
+							contextPaths: resolvedContextPaths,
 							selections: resolvedSelections,
 							selectionAnnotations: new Map(
 								annotationRefs.flatMap((ref) =>
