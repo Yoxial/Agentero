@@ -1,0 +1,49 @@
+name: Agentero Lite Debian package
+on:
+  push:
+    branches: ["build/lite-deb-amd64-63c01ed"]
+permissions:
+  contents: read
+jobs:
+  deb:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    env:
+      VITE_AGENTERO_ACCOUNT_SURFACE: "0"
+      NODE_OPTIONS: --max-old-space-size=6144
+      CARGO_BUILD_JOBS: "2"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Ubuntu packaging prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils cmake libclang-dev
+      - run: pnpm install --frozen-lockfile
+      - name: Bundle and verify upstream-format Debian installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm tauri build --bundles deb --config '{"bundle":{"createUpdaterArtifacts":false},"plugins":{"updater":{"endpoints":[]}}}'
+          DEB="$(find target -type f -path '*/release/bundle/deb/*.deb' -print -quit)"
+          test -n "$DEB"
+          dpkg-deb -f "$DEB" Package Version Architecture Depends
+          test "$(dpkg-deb -f "$DEB" Architecture)" = amd64
+          ROOT="$RUNNER_TEMP/agentero-deb"
+          dpkg-deb -x "$DEB" "$ROOT"
+          BIN="$(find "$ROOT" -type f -path '*/cli/agentero-cli' -print -quit)"
+          test -n "$BIN"
+          node scripts/verify-packaged-cli.mjs "$BIN" "$(dirname "$BIN")/../pdfium/libpdfium.so"
+          mkdir -p deliver
+          cp "$DEB" deliver/
+          (cd deliver && sha256sum ./*.deb > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Agentero-Lite-dev-linux-amd64
+          path: deliver/
+          if-no-files-found: error
