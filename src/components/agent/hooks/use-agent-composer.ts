@@ -21,6 +21,7 @@ import { useChatInputTarget } from "@/components/agent/hooks/use-chat-input-targ
 import { usePlazaMentionSource } from "@/components/agent/hooks/use-plaza-mention-source";
 import {
 	useSelectionStore,
+	useVaultStore,
 	useVisualContextStore,
 } from "@/hooks/use-app-stores";
 import type { useSessionComposerState } from "@/hooks/use-session-composer-state";
@@ -185,6 +186,7 @@ export type AgentComposer = {
 };
 
 const EMPTY_VISUAL_DRAFTS: VisualDraft[] = [];
+const EMPTY_PDF_PATHS: string[] = [];
 
 export function useAgentComposer({
 	refs: {
@@ -473,10 +475,16 @@ export function useAgentComposer({
 	const mentionQuery = mentionQueryRaw.toLocaleLowerCase();
 
 	const plazaMentionEntries = usePlazaMentionSource(vaultPath);
+	const vaultPdfPaths = useVaultStore((state) =>
+		vaultPath && state.vaultPath === vaultPath
+			? state.vaultPdfPaths
+			: EMPTY_PDF_PATHS,
+	);
 
 	const mentionCandidates = useMemo(() => {
 		const vaultPaths = buildMentionCandidatePaths({
 			markdownPaths: vaultMarkdownPaths,
+			pdfPaths: vaultPdfPaths,
 			directoryPaths: vaultDirectoryPaths,
 			paperPaths: vaultPaperPaths,
 		});
@@ -488,6 +496,7 @@ export function useAgentComposer({
 		vaultDirectoryPaths,
 		vaultMarkdownPaths,
 		vaultPaperPaths,
+		vaultPdfPaths,
 	]);
 
 	/** Vault paper titles + plaza titles/sources, both searchable via `@`. */
@@ -513,11 +522,12 @@ export function useAgentComposer({
 
 	/**
 	 * In-folder browse for `@` menu (null = root: recents + shallow tree).
-	 * Chevron on the right drills into directories; papers stay leaves.
+	 * Chevron on the right drills into directories, including paper roots.
 	 */
 	const [mentionBrowseRoot, setMentionBrowseRoot] = useState<string | null>(
 		null,
 	);
+	const [mentionBrowseEntryQuery, setMentionBrowseEntryQuery] = useState("");
 
 	// Reload recents when Vault changes; leave any open folder browser.
 	useEffect(() => {
@@ -553,7 +563,12 @@ export function useAgentComposer({
 		if (!mentionMatch) return [];
 		return filterMentionOptions({
 			candidates: mentionCandidates,
-			query: mentionQuery,
+			// Opening a folder by catalog title must still reveal its files;
+			// that title need not occur in the folder path or filenames.
+			query:
+				mentionBrowseRoot && mentionQuery === mentionBrowseEntryQuery
+					? ""
+					: mentionQuery,
 			// Only skip paths the user already attached as mentions. The
 			// focused paper is auto-attached and must still be searchable.
 			exclude: mentionChipPaths,
@@ -565,6 +580,7 @@ export function useAgentComposer({
 		});
 	}, [
 		mentionChipPaths,
+		mentionBrowseEntryQuery,
 		mentionBrowseRoot,
 		mentionCandidates,
 		mentionMatch,
@@ -574,11 +590,15 @@ export function useAgentComposer({
 		recentMentionPaths,
 	]);
 
-	const enterMentionFolder = useCallback((path: string) => {
-		setMentionBrowseRoot(path);
-		setMentionActiveIndex(0);
-		setComposerMenuDismissed(false);
-	}, []);
+	const enterMentionFolder = useCallback(
+		(path: string) => {
+			setMentionBrowseRoot(path);
+			setMentionBrowseEntryQuery(mentionQuery);
+			setMentionActiveIndex(0);
+			setComposerMenuDismissed(false);
+		},
+		[mentionQuery],
+	);
 
 	const leaveMentionFolder = useCallback(() => {
 		setMentionBrowseRoot((current) => {
@@ -927,18 +947,21 @@ export function useAgentComposer({
 		}
 
 		if (showMentionMenu) {
-			if (event.key === "ArrowLeft" && mentionBrowseRoot) {
+			if (
+				mentionBrowseRoot &&
+				(event.key === "ArrowLeft" || (event.key === "Tab" && event.shiftKey))
+			) {
 				event.preventDefault();
 				leaveMentionFolder();
 				return;
 			}
-			if (event.key === "ArrowRight") {
+			if (
+				event.key === "ArrowRight" ||
+				(event.key === "Tab" && !event.shiftKey)
+			) {
 				const path =
 					mentionOptions[mentionActiveIndex] ?? mentionOptions[0] ?? null;
-				if (
-					path &&
-					mentionPathHasChildren(path, mentionCandidates, paperPathSet)
-				) {
+				if (path && mentionPathHasChildren(path, mentionCandidates)) {
 					event.preventDefault();
 					enterMentionFolder(path);
 					return;

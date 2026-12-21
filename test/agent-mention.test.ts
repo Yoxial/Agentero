@@ -41,13 +41,19 @@ describe("agent-mention", () => {
 	const md = [
 		"notes/todo.md",
 		"papers/org/alpha/NOTES.md",
+		"papers/org/alpha/source/internal.md",
 		"papers/org/beta/PAPER.md",
 		"README.md",
 	];
 
-	it("builds candidates: papers + non-paper dirs + external md", () => {
+	it("builds candidates: papers, direct paper notes and PDFs, and external notes", () => {
 		const paths = buildMentionCandidatePaths({
 			markdownPaths: md,
+			pdfPaths: [
+				"papers/org/alpha/main.pdf",
+				"papers/org/alpha/source/hidden.pdf",
+				"elsewhere/other.pdf",
+			],
 			directoryPaths: dirs,
 			paperPaths: papers,
 		});
@@ -56,10 +62,13 @@ describe("agent-mention", () => {
 		expect(paths).toContain("notes");
 		expect(paths).toContain("notes/todo.md");
 		expect(paths).toContain("README.md");
-		// Paper internals omitted
-		expect(paths).not.toContain("papers/org/alpha/NOTES.md");
+		expect(paths).toContain("papers/org/alpha/NOTES.md");
+		expect(paths).toContain("papers/org/alpha/main.pdf");
+		expect(paths).toContain("papers/org/beta/PAPER.md");
 		expect(paths).not.toContain("papers/org/alpha/source");
-		expect(paths).not.toContain("papers/org/beta/PAPER.md");
+		expect(paths).not.toContain("papers/org/alpha/source/internal.md");
+		expect(paths).not.toContain("papers/org/alpha/source/hidden.pdf");
+		expect(paths).not.toContain("elsewhere/other.pdf");
 	});
 
 	it("detects paths under paper folders", () => {
@@ -176,20 +185,18 @@ describe("agent-mention", () => {
 		expect(listMentionChildren("notes", candidates)).toEqual(["notes/todo.md"]);
 	});
 
-	it("paper folders have no drill-down children; org folders do", () => {
+	it("paper folders with a direct document can be browsed", () => {
 		const candidates = buildMentionCandidatePaths({
 			markdownPaths: md,
 			directoryPaths: dirs,
 			paperPaths: papers,
 		});
-		const paperSet = new Set(papers);
-		expect(mentionPathHasChildren("papers/org", candidates, paperSet)).toBe(
-			true,
-		);
-		expect(
-			mentionPathHasChildren("papers/org/alpha", candidates, paperSet),
-		).toBe(false);
-		expect(mentionPathHasChildren("notes", candidates, paperSet)).toBe(true);
+		expect(mentionPathHasChildren("papers/org", candidates)).toBe(true);
+		expect(mentionPathHasChildren("papers/org/alpha", candidates)).toBe(true);
+		expect(listMentionChildren("papers/org/alpha", candidates)).toEqual([
+			"papers/org/alpha/NOTES.md",
+		]);
+		expect(mentionPathHasChildren("notes", candidates)).toBe(true);
 	});
 
 	it("browseRoot lists only that folder's children", () => {

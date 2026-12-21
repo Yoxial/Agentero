@@ -1,5 +1,5 @@
 /**
- * Composer `@` mention candidates: Vault directories (incl. papers) + Markdown files.
+ * Composer `@` mention candidates: Vault directories, Markdown notes, and paper-root PDFs.
  * Empty query surfaces recent paths and shallow tree hints; typed query filters by path.
  */
 
@@ -47,10 +47,11 @@ export function isUnderPaperPath(
  * Build unique Vault-relative mention targets:
  * - paper folders (preferred unit under papers/)
  * - other directories (org folders, notes/, …)
- * - Markdown files **outside** paper folders (NOTES.md inside a paper is omitted)
+ * - Markdown files outside papers and Markdown/PDF files directly in a paper root
  */
 export function buildMentionCandidatePaths(options: {
 	markdownPaths?: readonly string[] | null;
+	pdfPaths?: readonly string[] | null;
 	directoryPaths?: readonly string[] | null;
 	paperPaths?: readonly string[] | null;
 }): string[] {
@@ -80,9 +81,13 @@ export function buildMentionCandidatePaths(options: {
 	for (const raw of options.markdownPaths ?? []) {
 		const p = normPath(raw);
 		if (!p) continue;
-		// Prefer attaching the paper unit over NOTES.md / PAPER.md inside it
-		if (isUnderPaperPath(p, papers)) continue;
+		if (isUnderPaperPath(p, papers) && !papers.has(dirnameOf(p))) continue;
 		push(p);
+	}
+
+	for (const raw of options.pdfPaths ?? []) {
+		const p = normPath(raw);
+		if (p && papers.has(dirnameOf(p))) push(p);
 	}
 
 	return out;
@@ -91,8 +96,8 @@ export function buildMentionCandidatePaths(options: {
 /**
  * PDF basenames keyed by their paper folder.
  *
- * `@` still attaches the paper directory; the PDF name is only a search
- * alias, so users can find `papers/…/attention.pdf` by its local filename.
+ * The PDF name is also an alias for finding the whole paper folder, separate
+ * from selecting the PDF file itself.
  * PDFs nested in `source/` or `assets/` are not paper documents.
  */
 export function paperPdfSearchAliases(options: {
@@ -183,22 +188,14 @@ export function listMentionChildren(
 
 /**
  * Whether a path can be drilled into in the @ menu.
- * Paper folders are leaves (internals are not listed as candidates).
+ * Paper folders expose only their direct indexed document files.
  */
 export function mentionPathHasChildren(
 	path: string,
 	candidates: readonly string[],
-	paperPaths?: ReadonlySet<string> | Iterable<string> | null,
 ): boolean {
 	const n = normPath(path);
 	if (!n) return false;
-	if (paperPaths) {
-		const set =
-			paperPaths instanceof Set
-				? paperPaths
-				: new Set([...paperPaths].map(normPath).filter(Boolean));
-		if (set.has(n)) return false;
-	}
 	const prefix = `${n}/`;
 	return candidates.some((c) => {
 		const p = normPath(c);

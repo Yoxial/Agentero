@@ -81,11 +81,7 @@ export function ComposerMentionMenu({
 						? `${plazaEntry.title} · ${plazaEntry.sourceLabel}`
 						: path;
 					const showPathHint = Boolean(hint);
-					const canEnter = mentionPathHasChildren(
-						path,
-						mentionCandidates,
-						paperPathSet,
-					);
+					const canEnter = mentionPathHasChildren(path, mentionCandidates);
 					return (
 						<div
 							key={path}

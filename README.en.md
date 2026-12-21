@@ -4,6 +4,8 @@
 
 Agentero Lite is based on Agentero v0.20.3 and focuses on day-to-day paper reading: **find papers, read PDFs, take notes, and discuss them with AI**. Keep using Zotero or import your references into Lite so you can work from the source as you read.
 
+Lite selectively backports reading improvements from upstream v0.20.5: search from a PDF selection, independent fit and layout fixes for the comparison view, and `@` references to PDFs or Markdown inside a paper folder.
+
 ## Core features
 
 - **Read and annotate PDFs:** Navigate the table of contents, search the full text, and highlight passages. Link to annotations from Markdown notes so you can return to the source. Selection and full-text translation are still available.
