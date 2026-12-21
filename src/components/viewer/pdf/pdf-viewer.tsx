@@ -231,6 +231,7 @@ import {
 import { PDF_ZOOM_MAX, PDF_ZOOM_MIN } from "@/lib/pdf/zoom";
 import { loadSettings } from "@/lib/settings";
 import type { MenuContext } from "@/lib/shell/commands/menu-contributions";
+import { domSelectionSeed } from "@/lib/shell/find-seed";
 import { layout } from "@/lib/shell/ui-store";
 import { vaultRelativePath } from "@/lib/vault/path";
 
@@ -1600,7 +1601,17 @@ function PdfViewerInner({
 		findNext,
 		findPrev,
 		closeFind,
-	} = usePdfFind({ hostRef, search, searchState, scroll });
+	} = usePdfFind({
+		hostRef,
+		search,
+		searchState,
+		scroll,
+		getSeed: () =>
+			domSelectionSeed(hostRef.current) ??
+			selectionMenu?.copyText ??
+			selectionMenu?.anchor.quote ??
+			null,
+	});
 
 	// Same latest-ref pattern as navigation: findNext / findPrev / closeFind
 	// are re-created per render but the find bar only needs stable identities.
